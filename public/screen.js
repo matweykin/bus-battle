@@ -2,6 +2,7 @@ import {Sound} from './audio.js';
 import {raceView} from './assets/race-view.js';
 import {busSpeed} from './assets/speedometer.js';
 import {busSprites} from './assets/bus-sprites.js';
+import {rostovBackground,rostovForeground} from './assets/rostov-scene.js';
 const $=s=>document.querySelector(s),c=$('#scene'),ctx=c.getContext('2d'),sound=new Sound(),images=new Map();let s,revision=-1,busy=false,frame=0,lastFrame=null,displayFronts=[660,660],wheelAngles=[0,0];
 function fit(){const scale=Math.min(innerWidth/1920,innerHeight/1080);$('#stage').style.transform=`translate(${(innerWidth-1920*scale)/2}px,${(innerHeight-1080*scale)/2}px) scale(${scale})`;}onresize=fit;fit();
 function image(src){if(!src)return null;if(!images.has(src)){const im=new Image();im.src=src;images.set(src,im);}const im=images.get(src);return im.complete&&im.naturalWidth?im:null;}
@@ -16,17 +17,18 @@ function scene(time){
  ctx.fillStyle='#efe0ff';ctx.beginPath();ctx.arc(1490,350,68,0,Math.PI*2);ctx.fill();
  for(let i=0;i<8;i++)mountain(i*350-100,660,700,zone===2?350+i%3*70:180+i%3*50,i%2?'#554475':'#685586');
  poly([[0,600],[350,540],[700,610],[1100,540],[1500,590],[1920,520],[1920,800],[0,800]],'#393052');
- if(zone===0)for(let i=0;i<18;i++){const x=((i*145-p*8000)%2200+2200)%2200-150;const h=70+(i*37)%120;rr(x,620-h,90,h,3,'#302940');for(let j=0;j<3;j++)for(let k=0;k<4;k++)rr(x+12+j*23,635-h+k*30,10,14,1,k%2?'#a891c0':'#665376');}
+ if(zone===0)rostovBackground(ctx,p,image);
  else for(let i=0;i<22;i++){let x=i*100;const h=45+(i*13)%70;poly([[x-25,650],[x,650-h],[x+25,650]],'#292b40');if(zone===1&&i%4===0){rr(x,600,80,55,2,'#b49aaa');poly([[x-10,602],[x+40,572],[x+90,602]],'#5a3d65');}}
  if(zone===2){rr(1530,550,260,100,5,'#c7accd');poly([[1510,550],[1660,490],[1810,550]],'#3b2b52');for(let i=0;i<6;i++)rr(1550+i*38,574,22,32,2,'#443451');label('ДОМБАЙ • ОТЕЛЬ',1560,536,24);}
  // A shared road with perspective shoulders and two lanes.
  poly([[0,680],[1920,620],[1920,955],[0,1060]],'#71627b');poly([[0,700],[1920,640],[1920,920],[0,1020]],'#252438');
- ctx.strokeStyle='#e2d7ed';ctx.lineWidth=7;ctx.setLineDash([80,70]);ctx.beginPath();ctx.moveTo(-100-(p*20000)%150,855);ctx.lineTo(2000,777);ctx.stroke();ctx.setLineDash([]);
+ ctx.strokeStyle='#e2d7ed';ctx.lineWidth=7;ctx.setLineDash([80,70]);ctx.lineDashOffset=(p*20000)%150;ctx.beginPath();ctx.moveTo(-100,855);ctx.lineTo(2000,777);ctx.stroke();ctx.setLineDash([]);ctx.lineDashOffset=0;
  ctx.strokeStyle='#b9a3c7';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(0,704);ctx.lineTo(1920,644);ctx.moveTo(0,1015);ctx.lineTo(1920,916);ctx.stroke();
  if(s?.stop>0){rr(1260,480,400,140,12,'#231933');label(s.stopIndex===1?'ПРИДОРОЖНОЕ КАФЕ':'ЗАПРАВКА',1290,530,32);label(`Передышка ${Math.ceil(s.stop)} с`,1290,580,30,'#dcc4ff');}
  const view=raceView(s?.positions,s?.phase||'lobby'),ease=1-Math.exp(-7*dt);
  for(let t=0;t<2;t++){displayFronts[t]+=(view.fronts[t]-displayFronts[t])*ease;if(s?.phase==='race'&&!s.stop)wheelAngles[t]+=dt*busSpeed(s,t)/7;}
  bus(0,displayFronts[0]-325*1.02,610,1.02);bus(1,displayFronts[1]-375*1.12,810,1.12);
+ if(zone===0)rostovForeground(ctx,p,image);
  label(zone===0?'Ростов-на-Дону':zone===1?'К Домбаю через предгорья':'Горная дорога • Домбай',70,480,28,'#f0e2ff');
  if(s?.phase==='lobby'){label('ДВА АВТОБУСА. ОДНА ДОРОГА. ВАША ЭНЕРГИЯ.',70,330,38);}
  requestAnimationFrame(scene);
