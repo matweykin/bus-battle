@@ -1,6 +1,7 @@
 import {Sound} from './audio.js';
 import {raceView} from './assets/race-view.js';
 import {busSpeed} from './assets/speedometer.js';
+import {busSprites} from './assets/bus-sprites.js';
 const $=s=>document.querySelector(s),c=$('#scene'),ctx=c.getContext('2d'),sound=new Sound(),images=new Map();let s,revision=-1,busy=false,frame=0,lastFrame=null,displayFronts=[660,660],wheelAngles=[0,0];
 function fit(){const scale=Math.min(innerWidth/1920,innerHeight/1080);$('#stage').style.transform=`translate(${(innerWidth-1920*scale)/2}px,${(innerHeight-1080*scale)/2}px) scale(${scale})`;}onresize=fit;fit();
 function image(src){if(!src)return null;if(!images.has(src)){const im=new Image();im.src=src;images.set(src,im);}const im=images.get(src);return im.complete&&im.naturalWidth?im:null;}
@@ -31,7 +32,9 @@ function scene(time){
  requestAnimationFrame(scene);
 }
 function bus(t,x,y,scale){
- const active=s?.phase==='race'&&!s.stop, turbo=s?.turbo[t]>0;
+ const active=s?.phase==='race'&&!s.stop, turbo=active&&s?.turbo[t]>0;
+ const sprite=busSprites[t],art=image(sprite.src);
+ if(art){spriteBus(t,x+(t?375:325)*scale,y+112*scale,art,sprite,active,turbo);return;}
  ctx.save();ctx.translate(x,y+(active?Math.sin(frame*10+t)*2:Math.sin(frame*2+t)*1.5));ctx.scale(scale,scale);
  ctx.fillStyle='#0005';ctx.beginPath();ctx.ellipse(175,99,205,20,0,0,Math.PI*2);ctx.fill();
  if(turbo){const pulse=40+Math.sin(frame*25)*25;poly([[-5,35],[-70-pulse,50],[-15,60],[-90-pulse,80],[-3,85]],'#fbc1ef');poly([[-5,40],[-50-pulse,53],[-5,74]],'#a87dff');label('TURBO',50,-30,29,'#ffe5f7');}
@@ -42,6 +45,16 @@ function bus(t,x,y,scale){
  for(let i=0;i<(t?7:4);i++){const px=t?i*43+7:i*40+30,py=t?-23:14;ctx.fillStyle=i%2?'#c98e75':'#e9b79c';ctx.beginPath();ctx.arc(px,py,9,0,Math.PI*2);ctx.fill();ctx.fillStyle='#161527';ctx.fillRect(px-4,py-2,2,2);ctx.fillRect(px+3,py-2,2,2);}
  const logo=image('/assets/logo-white.png');if(logo)ctx.drawImage(logo,t?240:229,t?32:43,46,46);
  for(const wx of t?[50,285,320]:[65,265]){ctx.save();ctx.translate(wx,85);if(active)ctx.rotate(wheelAngles[t]);ctx.fillStyle='#12121d';ctx.beginPath();ctx.arc(0,0,27,0,Math.PI*2);ctx.fill();ctx.fillStyle='#a89eb7';ctx.beginPath();ctx.arc(0,0,15,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#393245';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(-12,0);ctx.lineTo(12,0);ctx.moveTo(0,-12);ctx.lineTo(0,12);ctx.stroke();ctx.restore();}
+ ctx.restore();
+}
+function spriteBus(team,front,ground,art,sprite,active,turbo){
+ const [sx,sy,sw,sh]=sprite.box,w=sprite.width,k=w/sw,h=sh*k,left=front-w,top=ground-h;
+ const bob=active?Math.sin(frame*10+team)*1.5:Math.sin(frame*2+team)*.7;
+ ctx.save();ctx.translate(0,bob);
+ ctx.fillStyle='#0005';ctx.beginPath();ctx.ellipse(left+w*.49,ground-2,w*.48,10,0,0,Math.PI*2);ctx.fill();
+ if(turbo){const pulse=40+Math.sin(frame*25)*20;poly([[left+7,ground-52],[left-65-pulse,ground-36],[left+5,ground-25]],'#d6b3ff');poly([[left+3,ground-46],[left-40-pulse,ground-34],[left+4,ground-30]],'#86caff');label('TURBO',left+30,top-12,24,'#ffe5f7');}
+ ctx.drawImage(art,sx,sy,sw,sh,left,top,w,h);
+ for(const [cx,cy,r] of sprite.wheels){const x=left+(cx-sx)*k,y=top+(cy-sy)*k,radius=r*k;ctx.save();ctx.beginPath();ctx.arc(x,y,radius,0,Math.PI*2);ctx.clip();ctx.translate(x,y);ctx.rotate(wheelAngles[team]);ctx.drawImage(art,cx-r,cy-r,r*2,r*2,-radius,-radius,radius*2,radius*2);ctx.restore();}
  ctx.restore();
 }
 async function poll(){if(busy)return;busy=true;try{const r=await fetch('/api/state'+(revision<0?'':'?light=1'));if(!r.ok)throw Error();let n=await r.json();if(n.revision!==revision&&revision>=0){n=await (await fetch('/api/state')).json();}revision=n.revision;s={...s,...n};const p=s.project,view=raceView(s.positions,s.phase);
