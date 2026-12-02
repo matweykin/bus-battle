@@ -1,0 +1,82 @@
+[
+  {
+    "path": "Group (1).png",
+    "bytes": 1174572,
+    "sha256": "e2db36aa4e5dfeb3d2af8d0f3113a48b1972bf5d7bbdf9e0e44de4b82031332c"
+  },
+  {
+    "path": "Group (2).png",
+    "bytes": 1003546,
+    "sha256": "99e75472cd90af339dee80cc7138ad887186c1b032953a82d1abdaa8397bfa2d"
+  },
+  {
+    "path": "Group (3).png",
+    "bytes": 117023,
+    "sha256": "afc14b7da3dd766d24d6f47fa19369e0647fc14d98d4e45cbc2f220ca3846e3b"
+  },
+  {
+    "path": "Group (4).png",
+    "bytes": 84425,
+    "sha256": "ca11582f3242366404a34343513a1b65b9f0b66e64950becb0e3dc6df1401ba1"
+  },
+  {
+    "path": "Group.png",
+    "bytes": 793197,
+    "sha256": "84ee4553614741b16689c4ddb29408f30c6370c39fb19f4d523871c1a9761589"
+  },
+  {
+    "path": "IMG_0253.JPG",
+    "bytes": 788778,
+    "sha256": "551df9732622752b519587daff7fbec5da54db966bcf00d2b19526e83cf81500"
+  },
+  {
+    "path": "Лого анимация.mov",
+    "bytes": 23012310,
+    "sha256": "41b774ccf7a747b384e1a294f244dcc3fdf5daa7f28d32d4b4f1c0fa68e1235d"
+  },
+  {
+    "path": "Шрифты/Основной/Oswald-VariableFont_wght.ttf",
+    "bytes": 169108,
+    "sha256": "6696007697ca7d250d911e06adc4365dd9d017a67bfa3a273473e611dd19265f"
+  },
+  {
+    "path": "Шрифты/Основной/static/Oswald-Bold.ttf",
+    "bytes": 87604,
+    "sha256": "4bfda62e936406c0d37bc150473ae3d50afec25a0611330982801c48a762d65c"
+  },
+  {
+    "path": "Шрифты/Основной/static/Oswald-ExtraLight.ttf",
+    "bytes": 87208,
+    "sha256": "8a8c21989b0ca40ab07bd64362ab04348785441ddfee4d9950f5165dc96348c2"
+  },
+  {
+    "path": "Шрифты/Основной/static/Oswald-Light.ttf",
+    "bytes": 87484,
+    "sha256": "01ad7bcee498d5f6a611e0cb4914f465040766655d5ea7c7d32fbbe728c97eca"
+  },
+  {
+    "path": "Шрифты/Основной/static/Oswald-Medium.ttf",
+    "bytes": 87596,
+    "sha256": "b9aaab8e6e4e4654c2007b68a39c88cd5263d97a9f2e8c2debadaa5e76d71ede"
+  },
+  {
+    "path": "Шрифты/Основной/static/Oswald-Regular.ttf",
+    "bytes": 87252,
+    "sha256": "b0d91d4dbd9d321649f84c7ac3ffbaddc2cbd62a408040db2c3225eb410df4f1"
+  },
+  {
+    "path": "Шрифты/Основной/static/Oswald-SemiBold.ttf",
+    "bytes": 87608,
+    "sha256": "1bebd225e7b21157edec3e2cec5650b467d70158963e3cc6088995d9ae2ef5df"
+  },
+  {
+    "path": "Шрифты/жирный (используем в исключительных случаях)/DelaGothicOne-Regular.ttf",
+    "bytes": 2487960,
+    "sha256": "57986ebf82ac5b5383155483b541d7433121bf395c5621df59b48196a8a99c2e"
+  },
+  {
+    "path": "лого вектор.ai",
+    "bytes": 44342818,
+    "sha256": "80fe8ae66b788cd3dd74f2ebdcd69a59174a183ccea129cca565655230b8cb41"
+  }
+]
