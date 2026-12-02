@@ -1,5 +1,5 @@
 import {randomUUID} from 'node:crypto';
-export const defaults={title:'ПОРА В ГОРЫ • 10 ЛЕТ',names:['Спринтер','Ситилайнер'],colors:['#9276f1','#f77aab'],duration:240,mode:'phones',autoTasks:true,tasks:['Вся команда — в одном ритме!','Добавьте энергии автобусу!','Финиш ближе — держим темп!'],logo:'/assets/logo-white.png',partners:[],busImages:['',''],locations:['','','']};
+export const defaults={title:'ПОРА В ГОРЫ • 10 ЛЕТ',names:['Спринтер','Ситилайнер'],colors:['#9276f1','#f77aab'],duration:240,mode:'phones',musicPreset:0,autoTasks:true,tasks:['Вся команда — в одном ритме!','Добавьте энергии автобусу!','Финиш ближе — держим темп!'],logo:'/assets/logo-white.png',partners:[],busImages:['',''],locations:['','','']};
 export class Game {
  constructor(project={},history=[]){this.project={...defaults,...project};this.history=history;this.players=new Map();this.reset();}
  reset(){this.phase='lobby';this.positions=[0,0];this.elapsed=0;this.stop=0;this.stopIndex=0;this.winner=null;this.activity=[0,0];this.turbo=[0,0];this.charge=[0,0];this.cooldown=[0,0];this.task='';this.nextTask=25;this.sensor=[{value:0,time:-Infinity},{value:0,time:-Infinity}];for(const p of this.players.values()){p.score=0;p.value=0;p.time=-Infinity;} }
@@ -36,7 +36,7 @@ export class Game {
   }
   if(this.project.autoTasks&&this.elapsed>=this.nextTask){const tasks=this.project.tasks.filter(Boolean);this.task=tasks.length?tasks[Math.floor(this.elapsed/25-1)%tasks.length]:'';this.nextTask=this.elapsed+25;}
   if(Math.max(...this.positions)>=1){
-   const f=this.positions.map((p,t)=>p>=1?(1-old[t])/(p-old[t]):Infinity);this.winner=f[0]<=f[1]?0:1;const fraction=Math.min(...f);this.positions=this.positions.map((p,t)=>Math.min(1,old[t]+(p-old[t])*fraction));this.phase='finished';
+   const f=this.positions.map((p,t)=>p>=1?(1-old[t])/(p-old[t]):Infinity);this.winner=Math.abs(f[0]-f[1])<1e-9?null:f[0]<f[1]?0:1;const fraction=Math.min(...f);this.positions=this.positions.map((p,t)=>Math.min(1,old[t]+(p-old[t])*fraction));this.phase='finished';
    this.history.push({id:randomUUID(),date:new Date().toISOString(),title:this.project.title,names:[...this.project.names],winner:this.winner,duration:this.elapsed,mode:this.project.mode,players:[...this.players.values()].filter(p=>!p.virtual).map(({id,name,team,score})=>({id,name,team,score:Math.round(score)}))});
   }
  }

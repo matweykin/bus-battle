@@ -1,6 +1,6 @@
 export function motionProbe(onStatus,onActivity=()=>{}) {
  let count=0,last=null,value=0,enabled=false,previous=null;
- const started=Date.now();
+ let started=Date.now();
  const status=()=>onStatus({secure:window.isSecureContext,api:typeof DeviceMotionEvent!=='undefined',count,hz:Math.round(count/Math.max(1,(Date.now()-started)/1000)),last,value});
  window.addEventListener('devicemotion',e=>{
   const a=e.acceleration, g=e.accelerationIncludingGravity;
@@ -19,7 +19,7 @@ export function motionProbe(onStatus,onActivity=()=>{}) {
   if(typeof DeviceMotionEvent==='undefined'){onStatus({error:'Датчик недоступен. Используйте нажатия.'});return false;}
   try {
    if(typeof DeviceMotionEvent.requestPermission==='function' && await DeviceMotionEvent.requestPermission()!=='granted')throw Error('Разрешение не предоставлено. Используйте нажатия.');
-   enabled=true; status();setTimeout(()=>{if(!count)onStatus({error:'Нет данных датчика. Используйте нажатия.'});},3000);return true;
+   enabled=true;started=Date.now();count=0;previous=null;status();setTimeout(()=>{if(!count)onStatus({error:'Нет данных датчика. Используйте нажатия.'});},3000);return true;
   }catch(e){onStatus({error:e.message});return false;}
  };
 }

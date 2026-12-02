@@ -18,3 +18,5 @@ test('невалидный сигнал не меняет активность, 
 test('датчики: телефоны не двигают автобус, сигнал датчика затухает',()=>{const g=ready(1,{mode:'sensors'});g.start();for(const p of g.players.values())g.input(p.token,1);g.tick(.05);assert.deepEqual(g.activity,[0,0]);g.sensorInput(0,.8);g.tick(.05);assert.equal(g.activity[0],.8);advance(g,2,1);assert.equal(g.activity[0],0);});
 test('снимки не раскрывают секрет восстановления, гостям не даётся история',()=>{const g=ready(),p=[...g.players.values()][0];assert.ok(!JSON.stringify(g.snapshot(true)).includes(p.token));assert.equal(g.snapshot().history,undefined);});
 test('сброс сохраняет состав, очищает заезд и открывает набор',()=>{const g=ready();g.start();advance(g,10);g.reset();assert.equal(g.phase,'lobby');assert.deepEqual(g.positions,[0,0]);assert.equal(g.players.size,2);assert.equal([...g.players.values()][0].score,0);});
+
+test('точно одновременный финиш не отдаёт победу по порядку вычисления',()=>{const g=ready();g.start();g.stopIndex=2;g.positions=[.99999,.99999];advance(g,.05);assert.equal(g.phase,'finished');assert.equal(g.winner,null);assert.equal(g.history[0].winner,null);});

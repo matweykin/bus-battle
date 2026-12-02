@@ -30,6 +30,7 @@ function projectPatch(p){
  for(const field of ['partners','busImages','locations'])if(p[field]!==undefined){if(!Array.isArray(p[field])||p[field].length>(field==='partners'?6:3)||p[field].some(x=>!media(x)))throw Error('Загрузите PNG/JPG/WebP до 2 МБ');d[field]=p[field];}
  if(p.logo!==undefined){if(!media(p.logo))throw Error('Неверный логотип');d.logo=p.logo;}
  if(p.autoTasks!==undefined)d.autoTasks=!!p.autoTasks;
+ if(p.musicPreset!==undefined){if(![0,1,2].includes(p.musicPreset))throw Error('Выберите встроенную тему');d.musicPreset=p.musicPreset;}
  if(p.music!==undefined){if(p.music!==''&&(!/^data:audio\/[a-z0-9.+-]+;base64,[A-Za-z0-9+/=]+$/i.test(p.music)||p.music.length>8_000_000))throw Error('Аудиофайл до 6 МБ');d.music=p.music;}
  return d;
 }

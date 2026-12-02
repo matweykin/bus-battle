@@ -1,0 +1,51 @@
+import {Sound} from './audio.js';
+const $=s=>document.querySelector(s),c=$('#scene'),ctx=c.getContext('2d'),sound=new Sound(),images=new Map();let s,revision=-1,busy=false,frame=0,last=0,displayPos=[0,0];
+function fit(){const scale=Math.min(innerWidth/1920,innerHeight/1080);$('#stage').style.transform=`translate(${(innerWidth-1920*scale)/2}px,${(innerHeight-1080*scale)/2}px) scale(${scale})`;}onresize=fit;fit();
+function image(src){if(!src)return null;if(!images.has(src)){const im=new Image();im.src=src;images.set(src,im);}const im=images.get(src);return im.complete&&im.naturalWidth?im:null;}
+function rr(x,y,w,h,r,fill){ctx.fillStyle=fill;ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill();}
+function poly(points,fill){ctx.fillStyle=fill;ctx.beginPath();points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.fill();}
+function label(str,x,y,size=24,color='#fff'){ctx.fillStyle=color;ctx.font=`${size}px Oswald`;ctx.fillText(str,x,y);}
+function mountain(x,y,w,h,color){poly([[x-w/2,y],[x,y-h],[x+w/2,y]],color);poly([[x-w*.17,y-h*.66],[x,y-h],[x+w*.15,y-h*.7],[x+w*.04,y-h*.74],[x-w*.04,y-h*.62]],'#d6cfee');}
+function scene(time){
+ frame=time/1000;ctx.clearRect(0,0,1920,1080);
+ const grad=ctx.createLinearGradient(0,0,0,800);grad.addColorStop(0,'#1e163b');grad.addColorStop(.6,'#7151a1');grad.addColorStop(1,'#e3a8b7');ctx.fillStyle=grad;ctx.fillRect(0,0,1920,1080);
+ const p=s?Math.max(...s.positions):0,zone=p<1/3?0:p<2/3?1:2;const bg=image(s?.project.locations[zone]);
+ if(bg)ctx.drawImage(bg,0,180,1920,700);else{
+ ctx.fillStyle='#efe0ff';ctx.beginPath();ctx.arc(1490,350,68,0,Math.PI*2);ctx.fill();
+ for(let i=0;i<8;i++)mountain(i*350-100,660,700,zone===2?350+i%3*70:180+i%3*50,i%2?'#554475':'#685586');
+ poly([[0,600],[350,540],[700,610],[1100,540],[1500,590],[1920,520],[1920,800],[0,800]],'#393052');
+ if(zone===0)for(let i=0;i<18;i++){const x=((i*145-p*8000)%2200+2200)%2200-150;const h=70+(i*37)%120;rr(x,620-h,90,h,3,'#302940');for(let j=0;j<3;j++)for(let k=0;k<4;k++)rr(x+12+j*23,635-h+k*30,10,14,1,k%2?'#a891c0':'#665376');}
+ else for(let i=0;i<22;i++){let x=i*100;const h=45+(i*13)%70;poly([[x-25,650],[x,650-h],[x+25,650]],'#292b40');if(zone===1&&i%4===0){rr(x,600,80,55,2,'#b49aaa');poly([[x-10,602],[x+40,572],[x+90,602]],'#5a3d65');}}
+ }
+ // A shared road with perspective shoulders and two lanes.
+ poly([[0,680],[1920,620],[1920,955],[0,1060]],'#71627b');poly([[0,700],[1920,640],[1920,920],[0,1020]],'#252438');
+ ctx.strokeStyle='#e2d7ed';ctx.lineWidth=7;ctx.setLineDash([80,70]);ctx.beginPath();ctx.moveTo(-100-(p*20000)%150,855);ctx.lineTo(2000,777);ctx.stroke();ctx.setLineDash([]);
+ ctx.strokeStyle='#b9a3c7';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(0,704);ctx.lineTo(1920,644);ctx.moveTo(0,1015);ctx.lineTo(1920,916);ctx.stroke();
+ // Roadside partner panels retain original supplied artwork.
+ const partners=s?.project.partners||[];for(let i=0;i<partners.length;i++){const x=120+i*285;rr(x,525,220,105,6,'#e9e1f3');const im=image(partners[i]);if(im){const scale=Math.min(200/im.width,85/im.height);ctx.drawImage(im,x+110-im.width*scale/2,535,im.width*scale,im.height*scale);}rr(x+100,630,9,38,0,'#9b8aa9');}
+ if(s?.stop>0){rr(1260,480,400,140,12,'#231933');label(s.stopIndex===1?'ПРИДОРОЖНОЕ КАФЕ':'ЗАПРАВКА',1290,530,32);label(`Передышка ${Math.ceil(s.stop)} с`,1290,580,30,'#dcc4ff');}
+ const target=s?.positions||[0,0];for(let t=0;t<2;t++)displayPos[t]+=(target[t]-displayPos[t])*.08;
+ bus(0,240+displayPos[0]*1100,610,1.02);bus(1,180+displayPos[1]*1100,810,1.12);
+ if(zone===2){rr(1530,550,260,100,5,'#c7accd');poly([[1510,550],[1660,490],[1810,550]],'#3b2b52');for(let i=0;i<6;i++)rr(1550+i*38,574,22,32,2,'#443451');label('ДОМБАЙ • ОТЕЛЬ',1560,536,24);}
+ label(zone===0?'Ростов-на-Дону':zone===1?'К Домбаю через предгорья':'Горная дорога • Домбай',70,440,28,'#f0e2ff');
+ if(s?.phase==='lobby'){label('ДВА АВТОБУСА. ОДНА ДОРОГА. ВАША ЭНЕРГИЯ.',70,330,38);}
+ requestAnimationFrame(scene);
+}
+function bus(t,x,y,scale){
+ const active=s?.phase==='race'&&!s.stop, turbo=s?.turbo[t]>0, custom=image(s?.project.busImages[t]);
+ ctx.save();ctx.translate(x,y+(active?Math.sin(frame*10+t)*2:Math.sin(frame*2+t)*1.5));ctx.scale(scale,scale);
+ ctx.fillStyle='#0005';ctx.beginPath();ctx.ellipse(175,99,205,20,0,0,Math.PI*2);ctx.fill();
+ if(turbo){const pulse=40+Math.sin(frame*25)*25;poly([[-5,35],[-70-pulse,50],[-15,60],[-90-pulse,80],[-3,85]],'#fbc1ef');poly([[-5,40],[-50-pulse,53],[-5,74]],'#a87dff');label('TURBO',50,-30,29,'#ffe5f7');}
+ if(custom){ctx.drawImage(custom,-15,-100,390,200);ctx.restore();return;}
+ const color=s?.project.colors[t]||['#9276f1','#f77aab'][t];
+ if(t===0){poly([[0,15],[15,-35],[220,-35],[275,-20],[320,25],[325,85],[0,85]],'#dcd5ec');rr(0,48,325,38,7,color);rr(12,-23,196,63,8,'#252739');poly([[226,-19],[265,-8],[297,26],[226,26]],'#252739');ctx.strokeStyle='#8c80ac';ctx.lineWidth=3;for(let j=1;j<5;j++){ctx.beginPath();ctx.moveTo(j*40+10,-20);ctx.lineTo(j*40+10,37);ctx.stroke();}rr(298,35,22,12,3,'#fff5b9');rr(2,42,10,17,2,'#f5a1b3');label('SPRINTER',18,67,15,'#20162e');}
+ else{rr(-30,-75,405,162,20,'#ddd7e8');rr(-25,-65,390,88,12,'#252739');rr(-30,34,405,53,10,color);poly([[322,-65],[360,-45],[365,14],[322,14]],'#8f8aa7');ctx.strokeStyle='#8c80ac';ctx.lineWidth=3;for(let j=0;j<8;j++){ctx.beginPath();ctx.moveTo(j*43-12,-62);ctx.lineTo(j*43-12,20);ctx.stroke();}rr(350,48,22,12,4,'#fff5b9');rr(-29,46,9,17,2,'#f5a1b3');label('NEOPLAN CITYLINER',-6,64,16,'#20162e');}
+ // Faces stay within windows; the original logo is on the bodywork.
+ for(let i=0;i<(t?7:4);i++){const px=t?i*43+7:i*40+30,py=t?-23:14;ctx.fillStyle=i%2?'#c98e75':'#e9b79c';ctx.beginPath();ctx.arc(px,py,9,0,Math.PI*2);ctx.fill();ctx.fillStyle='#161527';ctx.fillRect(px-4,py-2,2,2);ctx.fillRect(px+3,py-2,2,2);}
+ const logo=image('/assets/logo-white.png');if(logo)ctx.drawImage(logo,t?240:229,t?32:43,46,46);
+ for(const wx of t?[50,285,320]:[65,265]){ctx.save();ctx.translate(wx,85);if(active)ctx.rotate(frame*(turbo?20:10));ctx.fillStyle='#12121d';ctx.beginPath();ctx.arc(0,0,27,0,Math.PI*2);ctx.fill();ctx.fillStyle='#a89eb7';ctx.beginPath();ctx.arc(0,0,15,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#393245';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(-12,0);ctx.lineTo(12,0);ctx.moveTo(0,-12);ctx.lineTo(0,12);ctx.stroke();ctx.restore();}
+ ctx.restore();
+}
+async function poll(){if(busy)return;busy=true;try{const r=await fetch('/api/state'+(revision<0?'':'?light=1'));if(!r.ok)throw Error();let n=await r.json();if(n.revision!==revision&&revision>=0){n=await (await fetch('/api/state')).json();}revision=n.revision;s={...s,...n};const p=s.project;$('#event').textContent=p.title;$('#logo').src=p.logo;for(let t=0;t<2;t++){$('#name'+t).textContent=p.names[t];$('#power'+t).textContent=`Игроков: ${s.counts[t]} • ${Math.round(s.activity[t]*100)}%${s.turbo[t]>0?' • TURBO':''}`;$('#progress'+t).value=s.positions[t];$('#progress'+t).style.accentColor=p.colors[t];}$('#count').textContent=`В командах: ${s.counts[0]} / ${s.counts[1]}`;$('#task').textContent=s.task||(s.phase==='lobby'?'Собираем команды. Впереди — горы!':s.phase==='finished'?'Спасибо за вашу энергию!':'Ваша энергия приближает Домбай!');$('#join').classList.toggle('hidden',s.phase!=='lobby');$('#results').classList.toggle('hidden',s.phase!=='finished');if(s.phase==='finished'){$('#winner').textContent=s.winner===null?'Фотофиниш — ничья':`Победа: ${p.names[s.winner]}`;$('#top').replaceChildren(...s.top.map(x=>{const li=document.createElement('li');li.textContent=`${x.name} — ${x.score}`;return li;}));}sound.update(s);}catch{$('#task').textContent='Нет связи с игровым сервером';}finally{busy=false;}}
+$('#sound').onclick=async()=>{await sound.toggle(s.project);$('#sound').textContent=sound.on?'Выключить звук':'Включить звук';document.documentElement.requestFullscreen?.().catch(()=>{});};
+poll();setInterval(poll,100);requestAnimationFrame(scene);
