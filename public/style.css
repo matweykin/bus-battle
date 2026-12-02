@@ -17,3 +17,21 @@
 .finished #results ol{font-size:24px;line-height:1.5;margin:12px 0;column-gap:50px}
 .finished #results li{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;break-inside:avoid}
 .finished #results ol{list-style-position:inside;padding-left:0}
+/* The phone is a quiet controller; race information belongs on the shared screen. */
+.controller{padding: max(24px,env(safe-area-inset-top)) max(22px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(22px,env(safe-area-inset-left))}
+.controller .mark{width:80px;height:80px}.controller .connection-note{color:#ffd4e0}.controller .error{background:#35203e;padding:14px;border-radius:10px}
+.controller.joined{display:flex;flex-direction:column;justify-content:center;text-align:center;min-height:100svh}
+.controller.joined .mark,.controller.joined h1,.controller.joined .phone-help{display:none}
+.controller.joined.has-issue .phone-help{display:block}
+.controller.joined #status{font-size:24px;color:#cbb6ed;margin:0 0 24px}
+.controller #phase{font:clamp(34px,10vw,52px)/1.15 Dela;margin:0 0 24px;overflow-wrap:anywhere}
+.controller #phase.countdown-number{font-size:clamp(100px,28vw,150px)}
+.controller #waiting{font-size:22px;line-height:1.45;margin:0 auto 24px;max-width:28ch}
+.controller #awake{font-size:16px;margin:20px 0 0}
+.personal-gauge{width:min(280px,100%);margin:0 auto 20px}
+.personal-gauge svg{display:block;width:100%;overflow:visible}
+.personal-track,.personal-arc{fill:none;stroke-width:12;stroke-linecap:round}
+.personal-track{stroke:#3d2c53}.personal-arc{stroke:#b99aff;transition:stroke-dasharray .12s linear}
+.personal-needle{fill:#fff0d4;transform-origin:120px 120px;transform:rotate(-90deg);transition:transform .12s linear}
+.personal-value{fill:#fff;font:32px Dela;text-anchor:middle}.personal-label{fill:#cbb6ed;font:17px Oswald;text-anchor:middle}
+@media(prefers-reduced-motion:reduce){.personal-arc,.personal-needle{transition:none}}

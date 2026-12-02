@@ -30,7 +30,7 @@ export function motionProbe(onStatus,onActivity=()=>{},env={window:globalThis.wi
  }
  function visibility(){
   zero();started=now();count=0;
-  if(!visible()){error=enabled?'Страница скрыта. Вернитесь в Safari для управления.':'';void release();}
+  if(!visible()){error=enabled?'Страница скрыта. Вернитесь на страницу игры для управления.':'';void release();}
   else {error='';if(enabled)void keepAwake();}
   status();
  }
@@ -49,7 +49,7 @@ export function motionProbe(onStatus,onActivity=()=>{},env={window:globalThis.wi
   try{
    if(typeof Motion.requestPermission==='function'&&await Motion.requestPermission()!=='granted')throw Error('Разрешите доступ к движению, чтобы управлять автобусом.');
    enabled=true;started=now();count=0;zero();void keepAwake();status();return true;
-  }catch(e){error=e.message;status();return false;}
+  }catch(e){error=e.name==='NotAllowedError'?'Разрешите доступ к движению в настройках браузера для этого сайта.':e.message||'Не удалось включить датчик. Проверьте разрешения браузера.';status();return false;}
  }
  start.stop=()=>{enabled=false;zero();error='';wakeMessage='Датчик выключен.';void release();status();};
  start.dispose=()=>{start.stop();env.clearInterval(timer);window.removeEventListener('devicemotion',motion);document.removeEventListener('visibilitychange',visibility);window.removeEventListener('pagehide',visibility);};
