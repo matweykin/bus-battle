@@ -1,6 +1,7 @@
 import {motionProbe} from './motion.js';
 const $=s=>document.querySelector(s);let ws,joined=false,disabled=false,value=0,lastMotion=0,state,saved,motionEnabled=false,joining=false,motionError='';try{saved=JSON.parse(localStorage.getItem('bus-player')||'null');}catch{}
 function error(t){$('#error').textContent=t;}
+function sensorButton(){const hide=motionEnabled||state?.phase==='finished';$('#allow').classList.toggle('hidden',hide);$('#allow').disabled=hide;}
 function connect(){
  if(disabled)return;ws=new WebSocket(`${location.protocol==='https:'?'wss:':'ws:'}//${location.host}/ws`);
  ws.onopen=()=>{$('#network').textContent='На связи';if(saved)send({type:'join',...saved});};
@@ -15,6 +16,7 @@ function connect(){
    if(saved&&joined){if(m.me)saved.team=m.me.team;$('#phase').textContent=m.phase==='lobby'?'Ждём старта организатора':m.phase==='finished'?(m.winner===null?'Фотофиниш — ничья':`Победа: ${m.project.names[m.winner]}`):m.stop>0?`Передышка ${Math.ceil(m.stop)} с`:m.task||'Добавляйте энергии команде!';$('#status').textContent=m.project.mode==='sensors'?'Сейчас автобусы управляются внешними датчиками.':`Ваша команда: ${m.project.names[saved.team]}`;}
    $('#waiting').classList.toggle('hidden',m.phase!=='lobby');
    if(m.phase==='finished'&&motionEnabled)probe.stop();
+   sensorButton();
    $('#join button').disabled=joining||m.phase!=='lobby'||ws.readyState!==WebSocket.OPEN;if(!joined&&m.phase!=='lobby')$('#status').textContent='Регистрация закрыта. Восстановление возможно с прежнего телефона и браузера.';
   }
  };
@@ -29,7 +31,7 @@ $('#join').onsubmit=async e=>{
   if(!send({type:'join',name:$('#name').value,team:Number($('#team').value)}))throw Error('Соединение потеряно. Повторите вход после восстановления связи.');
  }catch(e){joining=false;probe.stop();error(e.message);$('#join button').disabled=state?.phase!=='lobby';}
 };
-const probe=motionProbe(s=>{motionEnabled=s.enabled;motionError=s.error;$('#allow').textContent=s.enabled?'Выключить датчик':'Включить управление движением';$('#motion').textContent=s.error||('Датчик: '+s.count+' событий • '+s.hz+' Гц');$('#awake').textContent=s.wakeMessage;},v=>{value=v;lastMotion=Date.now();if(document.visibilityState!=='visible')send({type:'input',value:0});});
-$('#allow').onclick=()=>{document.activeElement?.blur();if(motionEnabled)probe.stop();else void probe();};
+const probe=motionProbe(s=>{motionEnabled=s.enabled;motionError=s.error;sensorButton();$('#motion').textContent=s.error||('Датчик: '+s.count+' событий • '+s.hz+' Гц');$('#awake').textContent=s.wakeMessage;},v=>{value=v;lastMotion=Date.now();if(document.visibilityState!=='visible')send({type:'input',value:0});});
+$('#allow').onclick=async()=>{if(motionEnabled||state?.phase==='finished')return;document.activeElement?.blur();$('#allow').disabled=true;try{await probe();}finally{sensorButton();}};
 setInterval(()=>{const v=motionEnabled&&document.visibilityState==='visible'&&Date.now()-lastMotion<300?value:0;$('#power').style.width=(v*100)+'%';if(joined)send({type:'input',value:state?.phase==='race'&&!state.stop&&state.project.mode==='phones'?v:0});},100);
 setInterval(()=>send({type:'ping',time:Date.now()}),3000);connect();
