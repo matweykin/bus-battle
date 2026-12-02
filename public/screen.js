@@ -3,6 +3,7 @@ import {raceView} from './assets/race-view.js';
 import {busSpeed} from './assets/speedometer.js';
 import {busSprites} from './assets/bus-sprites.js';
 import {rostovBackground,rostovForeground} from './assets/rostov-scene.js';
+import {highwayBackground,roadsideStops} from './assets/highway-scene.js';
 const $=s=>document.querySelector(s),c=$('#scene'),ctx=c.getContext('2d'),sound=new Sound(),images=new Map();let s,revision=-1,busy=false,frame=0,lastFrame=null,displayFronts=[660,660],wheelAngles=[0,0];
 function fit(){const scale=Math.min(innerWidth/1920,innerHeight/1080);$('#stage').style.transform=`translate(${(innerWidth-1920*scale)/2}px,${(innerHeight-1080*scale)/2}px) scale(${scale})`;}onresize=fit;fit();
 function image(src){if(!src)return null;if(!images.has(src)){const im=new Image();im.src=src;images.set(src,im);}const im=images.get(src);return im.complete&&im.naturalWidth?im:null;}
@@ -19,17 +20,21 @@ function scene(time){
  poly([[0,600],[350,540],[700,610],[1100,540],[1500,590],[1920,520],[1920,800],[0,800]],'#393052');
  if(zone===0)rostovBackground(ctx,p,image);
  else for(let i=0;i<22;i++){let x=i*100;const h=45+(i*13)%70;poly([[x-25,650],[x,650-h],[x+25,650]],'#292b40');if(zone===1&&i%4===0){rr(x,600,80,55,2,'#b49aaa');poly([[x-10,602],[x+40,572],[x+90,602]],'#5a3d65');}}
- if(zone===2){rr(1530,550,260,100,5,'#c7accd');poly([[1510,550],[1660,490],[1810,550]],'#3b2b52');for(let i=0;i<6;i++)rr(1550+i*38,574,22,32,2,'#443451');label('ДОМБАЙ • ОТЕЛЬ',1560,536,24);}
+ // Keep the foothills during the fuel stop, before entering the mountain leg.
+ const highway=zone===1||(s?.stop>0&&s.stopIndex===2),cityFade=zone===0?Math.max(0,Math.min(1,(p-.30)/(1/3-.30))):0;
+ if(highway||cityFade>0){ctx.save();ctx.globalAlpha=highway?1:cityFade;highwayBackground(ctx,p,image);ctx.restore();}
+ if(zone===2&&!highway){rr(1530,550,260,100,5,'#c7accd');poly([[1510,550],[1660,490],[1810,550]],'#3b2b52');for(let i=0;i<6;i++)rr(1550+i*38,574,22,32,2,'#443451');label('ДОМБАЙ • ОТЕЛЬ',1560,536,24);}
+ roadsideStops(ctx,p,image);
  // A shared road with perspective shoulders and two lanes.
  poly([[0,680],[1920,620],[1920,955],[0,1060]],'#71627b');poly([[0,700],[1920,640],[1920,920],[0,1020]],'#252438');
  ctx.strokeStyle='#e2d7ed';ctx.lineWidth=7;ctx.setLineDash([80,70]);ctx.lineDashOffset=(p*20000)%150;ctx.beginPath();ctx.moveTo(-100,855);ctx.lineTo(2000,777);ctx.stroke();ctx.setLineDash([]);ctx.lineDashOffset=0;
  ctx.strokeStyle='#b9a3c7';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(0,704);ctx.lineTo(1920,644);ctx.moveTo(0,1015);ctx.lineTo(1920,916);ctx.stroke();
- if(s?.stop>0){rr(1260,480,400,140,12,'#231933');label(s.stopIndex===1?'ПРИДОРОЖНОЕ КАФЕ':'ЗАПРАВКА',1290,530,32);label(`Передышка ${Math.ceil(s.stop)} с`,1290,580,30,'#dcc4ff');}
+ if(s?.stop>0){rr(70,502,490,102,12,'#231933ed');label(s.stopIndex===1?'ПРИДОРОЖНОЕ КАФЕ':'ЗАПРАВКА',94,541,30);label(`Общая передышка: ${Math.ceil(s.stop)} с`,94,582,28,'#dcc4ff');}
  const view=raceView(s?.positions,s?.phase||'lobby'),ease=1-Math.exp(-7*dt);
  for(let t=0;t<2;t++){displayFronts[t]+=(view.fronts[t]-displayFronts[t])*ease;if(s?.phase==='race'&&!s.stop)wheelAngles[t]+=dt*busSpeed(s,t)/7;}
  bus(0,displayFronts[0]-325*1.02,610,1.02);bus(1,displayFronts[1]-375*1.12,810,1.12);
- if(zone===0)rostovForeground(ctx,p,image);
- label(zone===0?'Ростов-на-Дону':zone===1?'К Домбаю через предгорья':'Горная дорога • Домбай',70,480,28,'#f0e2ff');
+ if(zone<=1||highway)rostovForeground(ctx,p,image);
+ label(highway?'Трасса и деревни • Предгорья':zone===0?'Ростов-на-Дону':'Горная дорога • Домбай',70,480,28,'#f0e2ff');
  if(s?.phase==='lobby'){label('ДВА АВТОБУСА. ОДНА ДОРОГА. ВАША ЭНЕРГИЯ.',70,330,38);}
  requestAnimationFrame(scene);
 }
@@ -62,7 +67,8 @@ function spriteBus(team,front,ground,art,sprite,active,turbo){
 async function poll(){if(busy)return;busy=true;try{const r=await fetch('/api/state'+(revision<0?'':'?light=1'));if(!r.ok)throw Error();let n=await r.json();if(n.revision!==revision&&revision>=0){n=await (await fetch('/api/state')).json();}revision=n.revision;s={...s,...n};const p=s.project,view=raceView(s.positions,s.phase);
  const counting=s.phase==='countdown';$('#countdown').classList.toggle('hidden',!counting);
  if(counting&&$('#countdownNumber').textContent!==String(s.countdown)){$('#countdownNumber').textContent=s.countdown;if(!matchMedia('(prefers-reduced-motion: reduce)').matches)$('#countdownNumber').animate([{transform:'scale(1.12)',opacity:.5},{transform:'scale(1)',opacity:1}],{duration:220,easing:'ease-out'});}
- $('#raceStatus').classList.toggle('hidden',s.phase!=='race');$('#leader').textContent=view.leader===null?'АВТОБУСЫ ИДУТ РЯДОМ':('ВПЕРЕДИ: '+p.names[view.leader]);$('#chase').textContent=view.leader===null?'Добавьте энергии, чтобы вырваться вперёд':(p.names[1-view.leader]+', добавьте энергии и догоняйте!');
+ $('#raceStatus').classList.toggle('hidden',s.phase!=='race');$('#leader').textContent=view.leader===null?'АВТОБУСЫ ИДУТ РЯДОМ':('ВПЕРЕДИ: '+p.names[view.leader]);$('#chase').textContent=s.stop>0?'Общая передышка — скоро продолжим гонку':view.leader===null?'Добавьте энергии, чтобы вырваться вперёд':(p.names[1-view.leader]+', добавьте энергии и догоняйте!');
  $('#event').textContent=p.title;$('#logo').src=p.logo;for(let t=0;t<2;t++){$('#name'+t).textContent=p.names[t];const speed=busSpeed(s,t),angle=-90+180*Math.min(140,speed)/140;$('#speed'+t).textContent=Math.round(speed);$('#needle'+t).style.transform='rotate('+angle+'deg)';$('#speedArc'+t).style.strokeDasharray=speed+' 140';$('#dial'+t).style.setProperty('--team-color',p.colors[t]);$('#dial'+t).setAttribute('aria-label',p.names[t]+', игровая скорость '+Math.round(speed)+' км/ч');$('#power'+t).textContent=`ЭНЕРГИЯ ${Math.round(s.activity[t]*100)}%${s.turbo[t]>0?' • TURBO':''}`;$('#energy'+t).style.width=`${s.activity[t]*100}%`;$('#energy'+t).style.background=p.colors[t];$('#rank'+t).textContent=s.phase==='race'?(view.leader===null?'ИДУТ РЯДОМ':view.leader===t?'1 МЕСТО':'2 МЕСТО'):`Игроков: ${s.counts[t]}`;$('#progress'+t).value=s.positions[t];$('#progress'+t).style.accentColor=p.colors[t];}$('#count').textContent=`В командах: ${s.counts[0]} / ${s.counts[1]}`;$('#task').textContent=s.phase==='countdown'?'Приготовьтесь к старту!':s.task||(s.phase==='lobby'?'Собираем команды. Впереди — горы!':s.phase==='finished'?'Спасибо за вашу энергию!':'Ваша энергия приближает Домбай!');$('#join').classList.toggle('hidden',s.phase!=='lobby');$('#results').classList.toggle('hidden',s.phase!=='finished');if(s.phase==='finished'){$('#winner').textContent=s.winner===null?'Фотофиниш — ничья':`Победа: ${p.names[s.winner]}`;$('#top').replaceChildren(...s.top.map(x=>{const li=document.createElement('li');li.textContent=`${x.name} — ${x.score}`;return li;}));}sound.update(s);}catch{$('#task').textContent='Нет связи с игровым сервером';}finally{busy=false;}}
 $('#sound').onclick=async()=>{await sound.toggle();$('#sound').textContent=sound.on?'Выключить звук':'Включить звук';document.documentElement.requestFullscreen?.().catch(()=>{});};
+for(const src of ['/assets/foothills-v1.png','/assets/cafe-v1.png','/assets/fuel-station-v1.png'])image(src);
 poll();setInterval(poll,100);requestAnimationFrame(scene);
