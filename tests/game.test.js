@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {Game} from '../src/game.js';
+import {Game,defaults} from '../src/game.js';
 function ready(count=1,project={}){const g=new Game(project);for(let t=0;t<2;t++)for(let i=0;i<count;i++)g.join('Игрок '+i,t);return g;}
 function advance(g,sec,value=.5){for(let i=0;i<sec*20;i++){for(const p of g.players.values())g.input(p.token,value);g.tick(.05);}}
 test('лимит 50, две команды, валидные имена',()=>{const g=ready(50);assert.equal(g.players.size,100);assert.throws(()=>g.join('51',0));assert.throws(()=>g.join('',1));assert.throws(()=>g.join('bad',2));});
@@ -20,3 +20,10 @@ test('снимки не раскрывают секрет восстановле
 test('сброс сохраняет состав, очищает заезд и открывает набор',()=>{const g=ready();g.start();advance(g,10);g.reset();assert.equal(g.phase,'lobby');assert.deepEqual(g.positions,[0,0]);assert.equal(g.players.size,2);assert.equal([...g.players.values()][0].score,0);});
 
 test('точно одновременный финиш не отдаёт победу по порядку вычисления',()=>{const g=ready();g.start();g.stopIndex=2;g.positions=[.99999,.99999];advance(g,.05);assert.equal(g.phase,'finished');assert.equal(g.winner,null);assert.equal(g.history[0].winner,null);});
+
+test('старое оформление не меняет день рождения; восстанавливаются только параметры гонки',()=>{
+ const g=new Game({title:'Другое событие',names:['A','B'],colors:['#000000','#ffffff'],logo:'legacy',busImages:['legacy'],locations:['legacy'],partners:['legacy'],music:'legacy',tasks:['Другое'],autoTasks:false,duration:180,mode:'sensors'});
+ assert.equal(g.project.title,defaults.title);assert.deepEqual(g.project.names,defaults.names);assert.deepEqual(g.project.colors,defaults.colors);assert.equal(g.project.logo,defaults.logo);assert.deepEqual(g.project.tasks,defaults.tasks);assert.equal(g.project.autoTasks,true);
+ for(const field of ['busImages','locations','partners','music','musicPreset'])assert.equal(g.project[field],undefined);
+ assert.equal(g.project.duration,180);assert.equal(g.project.mode,'sensors');
+});

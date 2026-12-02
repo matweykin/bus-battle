@@ -5,7 +5,7 @@ import {resolve,dirname,extname} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {WebSocketServer,WebSocket} from 'ws';
 import QRCode from 'qrcode';
-import {Game,defaults} from './game.js';
+import {Game} from './game.js';
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..'),data=resolve(process.env.DATA_DIR||resolve(root,'data'));mkdirSync(data,{recursive:true});
 let saved={};try{saved=JSON.parse(readFileSync(resolve(data,'state.json'),'utf8'));}catch{}
 export const game=new Game(saved.project,saved.history||[]);
@@ -19,34 +19,27 @@ function save(){const path=resolve(data,'state.json');writeFileSync(path+'.tmp',
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.png':'image/png','.ttf':'font/ttf','.svg':'image/svg+xml'};
 function send(res,status,value,type='application/json'){res.writeHead(status,{'Content-Type':type,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Permissions-Policy':'accelerometer=(self), gyroscope=(self)','Content-Security-Policy':"default-src 'self'; img-src 'self' data:; media-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self' ws: wss:; object-src 'none'; frame-ancestors 'none'"});res.end(type==='application/json'?JSON.stringify(value):value);}
 function validAdmin(req){return req.headers.host===`127.0.0.1:${adminPort}`&&(!req.headers.origin||req.headers.origin===`http://127.0.0.1:${adminPort}`)&&(!req.headers['sec-fetch-site']||['same-origin','none'].includes(req.headers['sec-fetch-site']));}
-async function body(req){let s='';for await(const chunk of req){s+=chunk;if(Buffer.byteLength(s)>12_000_000)throw Error('Файл слишком большой');}return JSON.parse(s||'{}');}
-function projectPatch(p){
- const d={...game.project};if(p.title!==undefined)d.title=String(p.title).slice(0,100);
+async function body(req){let s='';for await(const chunk of req){s+=chunk;if(Buffer.byteLength(s)>8192)throw Error('Запрос слишком большой');}return JSON.parse(s||'{}');}
+function settingsPatch(p){
+ if(!p||typeof p!=='object'||Array.isArray(p)||Object.keys(p).some(k=>!['duration','mode'].includes(k)))throw Error('Доступны только длительность и способ управления. Оформление дня рождения фиксировано.');
+ const d={...game.project};
  if(p.duration!==undefined){const n=Number(p.duration);if(!Number.isFinite(n)||n<90||n>900)throw Error('Длительность 90–900 секунд');d.duration=n;}
  if(p.mode!==undefined){if(!['phones','sensors'].includes(p.mode))throw Error('Неверный режим');d.mode=p.mode;}
- for(const field of ['names','colors','tasks'])if(p[field]!==undefined){if(!Array.isArray(p[field]))throw Error('Неверные настройки');d[field]=p[field].slice(0,field==='tasks'?20:2).map(x=>String(x).slice(0,field==='tasks'?180:40));}
- if(d.names.length!==2||d.colors.length!==2||d.colors.some(x=>!/^#[0-9a-f]{6}$/i.test(x)))throw Error('Проверьте имена и цвета');
- const media=x=>typeof x==='string'&&(x===''||/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(x)||x==='/assets/logo-white.png')&&x.length<3_000_000;
- for(const field of ['partners','busImages','locations'])if(p[field]!==undefined){if(!Array.isArray(p[field])||p[field].length>(field==='partners'?6:3)||p[field].some(x=>!media(x)))throw Error('Загрузите PNG/JPG/WebP до 2 МБ');d[field]=p[field];}
- if(p.logo!==undefined){if(!media(p.logo))throw Error('Неверный логотип');d.logo=p.logo;}
- if(p.autoTasks!==undefined)d.autoTasks=!!p.autoTasks;
- if(p.musicPreset!==undefined){if(![0,1,2].includes(p.musicPreset))throw Error('Выберите встроенную тему');d.musicPreset=p.musicPreset;}
- if(p.music!==undefined){if(p.music!==''&&(!/^data:audio\/[a-z0-9.+-]+;base64,[A-Za-z0-9+/=]+$/i.test(p.music)||p.music.length>8_000_000))throw Error('Аудиофайл до 6 МБ');d.music=p.music;}
  return d;
 }
 async function handler(req,res,admin){
  try{
  if(admin&&!validAdmin(req))return send(res,403,{error:'Только локальная панель'});
  const url=new URL(req.url,'http://localhost'),path=url.pathname;
- if(path==='/api/health')return send(res,200,{ok:true,version:'0.1.0',https:!!tls,players:game.players.size});
+ if(path==='/api/health')return send(res,200,{ok:true,version:'0.2.0',https:!!tls,players:game.players.size});
  if(path.startsWith('/api/')){
   if(!admin)return send(res,404,{error:'Нет такого адреса'});
   if(req.method==='GET'&&path==='/api/state'){const s=game.snapshot(true);if(url.searchParams.has('light')){delete s.project;delete s.history;}return send(res,200,{...s,joinURL,revision});}
   if(req.method==='GET'&&path==='/api/qr')return send(res,200,await QRCode.toString(joinURL,{type:'svg',margin:2}),'image/svg+xml');
   if(req.method==='GET'&&path==='/api/updates'){
-   if(!process.env.UPDATE_URL)return send(res,200,{message:'Источник обновлений пока не настроен',current:'0.1.0'});
+   if(!process.env.UPDATE_URL)return send(res,200,{message:'Источник обновлений пока не настроен',current:'0.2.0'});
    const u=new URL(process.env.UPDATE_URL);if(u.protocol!=='https:')throw Error('Источник обновлений должен быть HTTPS');
-   const r=await fetch(u,{signal:AbortSignal.timeout(4000)});if(!r.ok)throw Error('Источник недоступен');const v=await r.json();return send(res,200,{current:'0.1.0',version:String(v.version||'').slice(0,30),url:/^https:\/\//.test(v.url)?v.url:undefined});
+   const r=await fetch(u,{signal:AbortSignal.timeout(4000)});if(!r.ok)throw Error('Источник недоступен');const v=await r.json();return send(res,200,{current:'0.2.0',version:String(v.version||'').slice(0,30),url:/^https:\/\//.test(v.url)?v.url:undefined});
   }
   if(req.method!=='POST')return send(res,405,{error:'Метод недоступен'});
   const b=await body(req);
@@ -55,7 +48,7 @@ async function handler(req,res,admin){
   else if(path==='/api/player'){
    const p=[...game.players.values()].find(p=>p.id===b.id);game.editPlayer(b.id,b.team,b.remove);if(b.remove&&p){const s=clients.get(p.token);if(s)s.close(4003,'Удалён организатором');clients.delete(p.token);}
   }
-  else if(path==='/api/project'){if(game.phase!=='lobby')throw Error('Редактирование до старта');game.project=projectPatch(b);revision++;save();}
+  else if(path==='/api/settings'){if(game.phase!=='lobby')throw Error('Настройки меняются до старта');game.project=settingsPatch(b);revision++;save();}
   else if(path==='/api/task')game.task=String(b.text||'').slice(0,180);
   else if(path==='/api/sensor')game.sensorInput(b.team,b.value);
   else if(path==='/api/virtual'){

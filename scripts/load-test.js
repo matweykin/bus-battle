@@ -22,7 +22,7 @@ try{
  assert.equal((await fetch(base+'/api/start',{method:'POST',headers:{Origin:'https://attacker.example'}})).status,403);
  assert.equal(await new Promise((ok,no)=>{const req=http.get(base+'/api/state',{headers:{Host:'evil.example'}},res=>{res.resume();ok(res.statusCode);});req.on('error',no);}),403);
  const clients=await Promise.all(Array.from({length:100},(_,i)=>player(i)));
- if(seconds>=100)assert.equal((await post('project',{duration:90})).status,200);
+ if(seconds>=100)assert.equal((await post('settings',{duration:90})).status,200);
  assert.equal((await post('start')).status,200);
  const samples=[];let sent=0,received=0;for(const p of clients)p.ws.on('message',x=>{const m=JSON.parse(x);if(m.type==='pong'){samples.push(Date.now()-m.time);received++;}});
  ticker=setInterval(()=>{for(const p of clients){if(p.ws.readyState===1){p.ws.send(JSON.stringify({type:'input',value:.5}));sent++;}}},100);

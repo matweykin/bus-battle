@@ -1,7 +1,17 @@
 import {randomUUID} from 'node:crypto';
-export const defaults={title:'ПОРА В ГОРЫ • 10 ЛЕТ',names:['Спринтер','Ситилайнер'],colors:['#9276f1','#f77aab'],duration:240,mode:'phones',musicPreset:0,autoTasks:true,tasks:['Вся команда — в одном ритме!','Добавьте энергии автобусу!','Финиш ближе — держим темп!'],logo:'/assets/logo-white.png',partners:[],busImages:['',''],locations:['','','']};
+export const defaults=Object.freeze({
+ title:'ПОРА В ГОРЫ • ДЕНЬ РОЖДЕНИЯ • 10 ЛЕТ',
+ names:Object.freeze(['Спринтер','Ситилайнер']),
+ colors:Object.freeze(['#9276f1','#f77aab']),
+ logo:'/assets/logo-white.png',duration:240,mode:'phones',autoTasks:true,
+ tasks:Object.freeze(['Вся команда — в одном ритме!','Добавьте энергии автобусу!','Финиш ближе — держим темп!'])
+});
+function restoreSettings(saved={}) {
+ return {duration:Number.isFinite(saved.duration)&&saved.duration>=90&&saved.duration<=900?saved.duration:defaults.duration,
+ mode:['phones','sensors'].includes(saved.mode)?saved.mode:defaults.mode};
+}
 export class Game {
- constructor(project={},history=[]){this.project={...defaults,...project};this.history=history;this.players=new Map();this.reset();}
+ constructor(project={},history=[]){this.project={...defaults,...restoreSettings(project)};this.history=history;this.players=new Map();this.reset();}
  reset(){this.phase='lobby';this.positions=[0,0];this.elapsed=0;this.stop=0;this.stopIndex=0;this.winner=null;this.activity=[0,0];this.turbo=[0,0];this.charge=[0,0];this.cooldown=[0,0];this.task='';this.nextTask=25;this.sensor=[{value:0,time:-Infinity},{value:0,time:-Infinity}];for(const p of this.players.values()){p.score=0;p.value=0;p.time=-Infinity;} }
  join(name,team,token){
   if(token){const p=this.players.get(token);if(p){p.connected=true;return p;}}
