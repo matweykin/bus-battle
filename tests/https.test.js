@@ -25,8 +25,11 @@ test('HTTPS и WSS с явно доверенным тестовым серти�
  assert.equal((await post('project',{title:'Другое мероприятие'})).status,404);
  assert.equal((await post('settings',{duration:300,title:'Другое мероприятие'})).status,400);
  assert.equal((await post('settings',{busImages:['data:image/png;base64,abc']})).status,400);
- assert.equal((await post('settings',{duration:180,mode:'sensors'})).status,200);
- await stop();await start();const state=await (await fetch(base+'/api/state')).json();assert.equal(state.project.title,defaults.title);assert.equal(state.project.duration,180);assert.equal(state.project.mode,'sensors');assert.deepEqual(state.project.colors,defaults.colors);assert.equal(state.phase,'lobby');
+ assert.equal((await post('settings',{mode:'sensors'})).status,400);
+ assert.equal((await post('sensor',{team:0,value:1})).status,404);
+ assert.doesNotMatch(adminHtml,/id="mode"|id="gamepad"|Внешние датчики/);
+ assert.equal((await post('settings',{duration:180})).status,200);
+ await stop();await start();const state=await (await fetch(base+'/api/state')).json();assert.equal(state.project.title,defaults.title);assert.equal(state.project.duration,180);assert.equal(state.project.mode,'phones');assert.deepEqual(state.project.colors,defaults.colors);assert.equal(state.phase,'lobby');
 
  }finally{for(const ws of sockets)ws.terminate();if(child?.exitCode===null)await stop();rmSync(dir,{recursive:true,force:true});}
 });

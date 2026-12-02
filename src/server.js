@@ -21,25 +21,24 @@ function send(res,status,value,type='application/json'){res.writeHead(status,{'C
 function validAdmin(req){return req.headers.host===`127.0.0.1:${adminPort}`&&(!req.headers.origin||req.headers.origin===`http://127.0.0.1:${adminPort}`)&&(!req.headers['sec-fetch-site']||['same-origin','none'].includes(req.headers['sec-fetch-site']));}
 async function body(req){let s='';for await(const chunk of req){s+=chunk;if(Buffer.byteLength(s)>8192)throw Error('Запрос слишком большой');}return JSON.parse(s||'{}');}
 function settingsPatch(p){
- if(!p||typeof p!=='object'||Array.isArray(p)||Object.keys(p).some(k=>!['duration','mode'].includes(k)))throw Error('Доступны только длительность и способ управления. Оформление дня рождения фиксировано.');
+ if(!p||typeof p!=='object'||Array.isArray(p)||Object.keys(p).some(k=>k!=='duration'))throw Error('Доступна только длительность гонки. Оформление дня рождения фиксировано.');
  const d={...game.project};
  if(p.duration!==undefined){const n=Number(p.duration);if(!Number.isFinite(n)||n<90||n>900)throw Error('Длительность 90–900 секунд');d.duration=n;}
- if(p.mode!==undefined){if(!['phones','sensors'].includes(p.mode))throw Error('Неверный режим');d.mode=p.mode;}
  return d;
 }
 async function handler(req,res,admin){
  try{
  if(admin&&!validAdmin(req))return send(res,403,{error:'Только локальная панель'});
  const url=new URL(req.url,'http://localhost'),path=url.pathname;
- if(path==='/api/health')return send(res,200,{ok:true,version:'0.2.0',https:!!tls,players:game.players.size});
+ if(path==='/api/health')return send(res,200,{ok:true,version:'0.3.0',https:!!tls,players:game.players.size});
  if(path.startsWith('/api/')){
   if(!admin)return send(res,404,{error:'Нет такого адреса'});
   if(req.method==='GET'&&path==='/api/state'){const s=game.snapshot(true);if(url.searchParams.has('light')){delete s.project;delete s.history;}return send(res,200,{...s,joinURL,revision});}
   if(req.method==='GET'&&path==='/api/qr')return send(res,200,await QRCode.toString(joinURL,{type:'svg',margin:2}),'image/svg+xml');
   if(req.method==='GET'&&path==='/api/updates'){
-   if(!process.env.UPDATE_URL)return send(res,200,{message:'Источник обновлений пока не настроен',current:'0.2.0'});
+   if(!process.env.UPDATE_URL)return send(res,200,{message:'Источник обновлений пока не настроен',current:'0.3.0'});
    const u=new URL(process.env.UPDATE_URL);if(u.protocol!=='https:')throw Error('Источник обновлений должен быть HTTPS');
-   const r=await fetch(u,{signal:AbortSignal.timeout(4000)});if(!r.ok)throw Error('Источник недоступен');const v=await r.json();return send(res,200,{current:'0.2.0',version:String(v.version||'').slice(0,30),url:/^https:\/\//.test(v.url)?v.url:undefined});
+   const r=await fetch(u,{signal:AbortSignal.timeout(4000)});if(!r.ok)throw Error('Источник недоступен');const v=await r.json();return send(res,200,{current:'0.3.0',version:String(v.version||'').slice(0,30),url:/^https:\/\//.test(v.url)?v.url:undefined});
   }
   if(req.method!=='POST')return send(res,405,{error:'Метод недоступен'});
   const b=await body(req);
@@ -50,7 +49,6 @@ async function handler(req,res,admin){
   }
   else if(path==='/api/settings'){if(game.phase!=='lobby')throw Error('Настройки меняются до старта');game.project=settingsPatch(b);revision++;save();}
   else if(path==='/api/task')game.task=String(b.text||'').slice(0,180);
-  else if(path==='/api/sensor')game.sensorInput(b.team,b.value);
   else if(path==='/api/virtual'){
    if(game.phase!=='lobby')throw Error('Только до старта');const count=Math.min(50,Math.max(0,Math.floor(Number(b.count)||0)));
    for(const [k,p] of game.players)if(p.virtual)game.players.delete(k);
