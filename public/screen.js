@@ -5,6 +5,8 @@ import {busSprites} from './assets/bus-sprites.js';
 import {rostovBackground,rostovForeground} from './assets/rostov-scene.js';
 import {highwayBackground,roadsideStops} from './assets/highway-scene.js';
 import {dombayBackground,dombayHotel} from './assets/dombay-scene.js';
+import {RouteMotion} from './assets/route-motion.js';
+const routeMotion=new RouteMotion();let topKey='';
 const $=s=>document.querySelector(s),c=$('#scene'),ctx=c.getContext('2d'),sound=new Sound(),images=new Map();let s,revision=-1,busy=false,frame=0,lastFrame=null,displayFronts=[660,660],wheelAngles=[0,0];
 function fit(){const scale=Math.min(innerWidth/1920,innerHeight/1080);$('#stage').style.transform=`translate(${(innerWidth-1920*scale)/2}px,${(innerHeight-1080*scale)/2}px) scale(${scale})`;}onresize=fit;fit();
 function image(src){if(!src)return null;if(!images.has(src)){const im=new Image();im.src=src;images.set(src,im);}const im=images.get(src);return im.complete&&im.naturalWidth?im:null;}
@@ -15,7 +17,7 @@ function mountain(x,y,w,h,color){poly([[x-w/2,y],[x,y-h],[x+w/2,y]],color);poly(
 function scene(time){
  const dt=lastFrame===null?1/60:Math.min(.1,(time-lastFrame)/1000);lastFrame=time;frame=time/1000;ctx.clearRect(0,0,1920,1080);
  const grad=ctx.createLinearGradient(0,0,0,800);grad.addColorStop(0,'#1e163b');grad.addColorStop(.6,'#7151a1');grad.addColorStop(1,'#e3a8b7');ctx.fillStyle=grad;ctx.fillRect(0,0,1920,1080);
- const p=s?Math.max(...s.positions):0,zone=p<1/3?0:p<2/3?1:2;
+ const positions=routeMotion.sample(time),p=Math.max(...positions),zone=p<1/3?0:p<2/3?1:2;
  ctx.fillStyle='#efe0ff';ctx.beginPath();ctx.arc(1490,350,68,0,Math.PI*2);ctx.fill();
  for(let i=0;i<8;i++)mountain(i*350-100,660,700,zone===2?350+i%3*70:180+i%3*50,i%2?'#554475':'#685586');
  poly([[0,600],[350,540],[700,610],[1100,540],[1500,590],[1920,520],[1920,800],[0,800]],'#393052');
@@ -31,8 +33,8 @@ function scene(time){
  ctx.strokeStyle='#e2d7ed';ctx.lineWidth=7;ctx.setLineDash([80,70]);ctx.lineDashOffset=(p*20000)%150;ctx.beginPath();ctx.moveTo(-100,855);ctx.lineTo(2000,777);ctx.stroke();ctx.setLineDash([]);ctx.lineDashOffset=0;
  ctx.strokeStyle='#b9a3c7';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(0,704);ctx.lineTo(1920,644);ctx.moveTo(0,1015);ctx.lineTo(1920,916);ctx.stroke();
 
- const view=raceView(s?.positions,s?.phase||'lobby'),ease=1-Math.exp(-7*dt);
- for(let t=0;t<2;t++){displayFronts[t]+=(view.fronts[t]-displayFronts[t])*ease;if(s?.phase==='race'&&!s.stop)wheelAngles[t]+=dt*busSpeed(s,t)/7;}
+ const view=raceView(positions,s?.phase||'lobby'),ease=1-Math.exp(-7*dt),moving=s?.phase==='race'&&!s.stop;
+ for(let t=0;t<2;t++){displayFronts[t]=moving?displayFronts[t]+(view.fronts[t]-displayFronts[t])*ease:view.fronts[t];if(moving)wheelAngles[t]+=dt*busSpeed(s,t)/7;}
  bus(0,displayFronts[0]-325*1.02,610,1.02);bus(1,displayFronts[1]-375*1.12,810,1.12);
  rostovForeground(ctx,p,image);
  if(s?.phase!=='finished')label(highway?'Трасса и деревни • Предгорья':zone===0?'Ростов-на-Дону':'Горная дорога • Домбай',70,480,28,'#f0e2ff');
@@ -67,7 +69,7 @@ function spriteBus(team,front,ground,art,sprite,active,turbo){
  for(const [cx,cy,r] of sprite.wheels){const x=left+(cx-sx)*k,y=top+(cy-sy)*k,radius=r*k;ctx.save();ctx.beginPath();ctx.arc(x,y,radius,0,Math.PI*2);ctx.clip();ctx.translate(x,y);ctx.rotate(wheelAngles[team]);ctx.drawImage(art,cx-r,cy-r,r*2,r*2,-radius,-radius,radius*2,radius*2);ctx.restore();}
  ctx.restore();
 }
-async function poll(){if(busy)return;busy=true;try{const r=await fetch('/api/state'+(revision<0?'':'?light=1'));if(!r.ok)throw Error();let n=await r.json();if(n.revision!==revision&&revision>=0){n=await (await fetch('/api/state')).json();}revision=n.revision;s={...s,...n};const p=s.project,view=raceView(s.positions,s.phase);
+async function poll(){if(busy)return;busy=true;try{const r=await fetch('/api/state'+(revision<0?'':'?light=1'));if(!r.ok)throw Error();let n=await r.json();if(n.revision!==revision&&revision>=0){n=await (await fetch('/api/state')).json();}revision=n.revision;s={...s,...n};routeMotion.push(s,performance.now());const p=s.project,view=raceView(s.positions,s.phase);
  $('#stage').classList.toggle('finished',s.phase==='finished');
  const counting=s.phase==='countdown',resting=s.phase==='race'&&s.stop>0;
  $('#countdown').classList.toggle('hidden',!counting&&!resting);$('#countdown').classList.toggle('stop-countdown',resting);
@@ -76,7 +78,7 @@ async function poll(){if(busy)return;busy=true;try{const r=await fetch('/api/sta
  if((counting||resting)&&$('#countdownNumber').textContent!==String(number)){$('#countdownNumber').textContent=number;if(counting&&!matchMedia('(prefers-reduced-motion: reduce)').matches)$('#countdownNumber').animate([{transform:'scale(1.12)',opacity:.5},{transform:'scale(1)',opacity:1}],{duration:220,easing:'ease-out'});}
  $('#activeResults').classList.toggle('hidden',s.phase!=='finished'||!s.rankingVisible);
  $('#raceStatus').classList.toggle('hidden',s.phase!=='race'||resting);$('#leader').textContent=view.leader===null?'АВТОБУСЫ ИДУТ РЯДОМ':('ВПЕРЕДИ: '+p.names[view.leader]);$('#chase').textContent=s.stop>0?'Общая передышка — скоро продолжим гонку':view.leader===null?'Добавьте энергии, чтобы вырваться вперёд':(p.names[1-view.leader]+', добавьте энергии и догоняйте!');
- $('#event').textContent=p.title;$('#logo').src=p.logo;for(let t=0;t<2;t++){$('#name'+t).textContent=p.names[t];const speed=busSpeed(s,t),angle=-90+180*Math.min(140,speed)/140;$('#speed'+t).textContent=Math.round(speed);$('#needle'+t).style.transform='rotate('+angle+'deg)';$('#speedArc'+t).style.strokeDasharray=speed+' 140';$('#dial'+t).style.setProperty('--team-color',p.colors[t]);$('#dial'+t).setAttribute('aria-label',p.names[t]+', игровая скорость '+Math.round(speed)+' км/ч');$('#power'+t).textContent=`ЭНЕРГИЯ ${Math.round(s.activity[t]*100)}%${s.turbo[t]>0?' • TURBO':''}`;$('#energy'+t).style.width=`${s.activity[t]*100}%`;$('#energy'+t).style.background=p.colors[t];$('#rank'+t).textContent=s.phase==='race'?(view.leader===null?'ИДУТ РЯДОМ':view.leader===t?'1 МЕСТО':'2 МЕСТО'):`Игроков: ${s.counts[t]}`;$('#progress'+t).value=s.positions[t];$('#progress'+t).style.accentColor=p.colors[t];}$('#count').textContent=`В командах: ${s.counts[0]} / ${s.counts[1]}`;$('#task').textContent=s.phase==='countdown'?'Приготовьтесь к старту!':s.task||(s.phase==='lobby'?'Собираем команды. Впереди — горы!':s.phase==='finished'?'Спасибо за вашу энергию!':'Ваша энергия приближает Домбай!');$('#join').classList.toggle('hidden',s.phase!=='lobby');$('#results').classList.toggle('hidden',s.phase!=='finished');if(s.phase==='finished'){$('#winner').textContent=s.winner===null?'Фотофиниш — ничья':`Победа: ${p.names[s.winner]}`;$('#top').replaceChildren(...s.top.map(x=>{const li=document.createElement('li');li.textContent=`${x.name} — ${x.score}`;return li;}));}sound.update(s);}catch{$('#task').textContent='Нет связи с игровым сервером';}finally{busy=false;}}
+ $('#event').textContent=p.title;$('#logo').src=p.logo;for(let t=0;t<2;t++){$('#name'+t).textContent=p.names[t];const speed=busSpeed(s,t),angle=-90+180*Math.min(140,speed)/140;$('#speed'+t).textContent=Math.round(speed);$('#needle'+t).style.transform='rotate('+angle+'deg)';$('#speedArc'+t).style.strokeDasharray=speed+' 140';$('#dial'+t).style.setProperty('--team-color',p.colors[t]);$('#dial'+t).setAttribute('aria-label',p.names[t]+', игровая скорость '+Math.round(speed)+' км/ч');$('#power'+t).textContent=`ЭНЕРГИЯ ${Math.round(s.activity[t]*100)}%${s.turbo[t]>0?' • TURBO':''}`;$('#energy'+t).style.width=`${s.activity[t]*100}%`;$('#energy'+t).style.background=p.colors[t];$('#rank'+t).textContent=s.phase==='race'?(view.leader===null?'ИДУТ РЯДОМ':view.leader===t?'1 МЕСТО':'2 МЕСТО'):`Игроков: ${s.counts[t]}`;$('#progress'+t).value=s.positions[t];$('#progress'+t).style.accentColor=p.colors[t];}$('#count').textContent=`В командах: ${s.counts[0]} / ${s.counts[1]}`;$('#task').textContent=s.phase==='countdown'?'Приготовьтесь к старту!':s.task||(s.phase==='lobby'?'Собираем команды. Впереди — горы!':s.phase==='finished'?'Спасибо за вашу энергию!':'Ваша энергия приближает Домбай!');$('#join').classList.toggle('hidden',s.phase!=='lobby');$('#results').classList.toggle('hidden',s.phase!=='finished');if(s.phase==='finished'){$('#winner').textContent=s.winner===null?'Фотофиниш — ничья':`Победа: ${p.names[s.winner]}`;const key=JSON.stringify(s.top);if(key!==topKey){topKey=key;$('#top').replaceChildren(...s.top.map(x=>{const li=document.createElement('li');li.textContent=`${x.name} — ${x.score}`;return li;}));}}sound.update(s);}catch{$('#task').textContent='Нет связи с игровым сервером';}finally{busy=false;}}
 $('#sound').onclick=async()=>{await sound.toggle();$('#sound').textContent=sound.on?'Выключить звук':'Включить звук';document.documentElement.requestFullscreen?.().catch(()=>{});};
 for(const src of ['/assets/foothills-v1.png','/assets/cafe-v1.png','/assets/fuel-station-v1.png','/assets/dombay-mountains-v1.png','/assets/dombay-hotel-v1.png'])image(src);
 poll();setInterval(poll,100);requestAnimationFrame(scene);
