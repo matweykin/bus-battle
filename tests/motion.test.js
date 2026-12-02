@@ -3,11 +3,11 @@ import assert from 'node:assert/strict';
 import {motionProbe} from '../public/motion.js';
 function fixture({permission='granted',secure=true,api=true,wake=true}={}){
  const window=new EventTarget(),document=new EventTarget();window.isSecureContext=secure;document.visibilityState='visible';
- let time=1000,timer,status,activity=null,requests=0;const locks=[];
+ let time=1000,timer,status,activity=null,metadata=null,requests=0;const locks=[];
  const navigator=wake?{wakeLock:{request:async()=>{requests++;const lock=new EventTarget();lock.released=false;lock.release=async()=>{lock.released=true;lock.dispatchEvent(new Event('release'));};locks.push(lock);return lock;}}}:{};
  const env={window,document,navigator,Motion:api?(permission===null?{}:{requestPermission:async()=>{if(permission instanceof Error)throw permission;return permission;}}):undefined,now:()=>time,setInterval:f=>(timer=f,1),clearInterval:()=>{}};
- const start=motionProbe(s=>status=s,v=>activity=v,env);
- return {start,get status(){return status;},get activity(){return activity;},get requests(){return requests;},locks,
+ const start=motionProbe(s=>status=s,(v,meta)=>{activity=v;metadata=meta;},env);
+ return {start,get status(){return status;},get activity(){return activity;},get metadata(){return metadata;},get requests(){return requests;},locks,
   async settle(){await Promise.resolve();await Promise.resolve();},
   emit(a={x:10,y:0,z:0},g=null){const e=new Event('devicemotion');Object.assign(e,{acceleration:a,accelerationIncludingGravity:g});window.dispatchEvent(e);timer();},
   tick(ms){time+=ms;timer();},visibility(v){document.visibilityState=v;document.dispatchEvent(new Event('visibilitychange'));}};
@@ -23,3 +23,10 @@ test('если система сняла удержание, UI не обеща�
 test('отсутствие Wake Lock не мешает датчику и явно сообщается',async()=>{const f=fixture({wake:false});await f.start();f.emit();assert.equal(f.activity,1);assert.equal(f.status.wakeLocked,false);assert.match(f.status.wakeMessage,/недоступно/);f.start.dispose();});
 test('нулевые поля датчика не выдаются за измерение; гравитация требует двух отсчётов',async()=>{const f=fixture();await f.start();f.emit({x:null,y:null,z:null});assert.equal(f.status.count,0);f.emit(null,{x:0,y:0,z:9.8});assert.equal(f.status.count,0);f.emit(null,{x:10,y:0,z:9.8});assert.equal(f.activity,1);assert.equal(f.status.count,1);f.start.dispose();});
 test('энергия отражает короткий текущий момент и отпускает старый пик движения',async()=>{const f=fixture();await f.start();f.emit();assert.equal(f.activity,1);f.tick(100);f.emit({x:0,y:0,z:0});assert.equal(f.activity,.5);f.tick(400);f.emit({x:0,y:0,z:0});assert.equal(f.activity,0);f.start.dispose();});
+
+test('только настоящий валидный отсчёт помечен sample=true; программный ноль не означает рабочий датчик',async()=>{
+ const f=fixture();await f.start();assert.equal(f.metadata.sample,false);
+ f.emit({x:null,y:null,z:null});assert.equal(f.metadata.sample,false);
+ f.emit({x:0,y:0,z:0});assert.equal(f.metadata.sample,true);assert.equal(f.activity,0);
+ f.tick(1600);assert.equal(f.metadata.sample,false);f.start.dispose();
+});

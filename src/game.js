@@ -10,19 +10,19 @@ function restoreSettings(saved={}) {
  return {duration:Number.isFinite(saved.duration)&&saved.duration>=90&&saved.duration<=900?saved.duration:defaults.duration};
 }
 export class Game {
- constructor(project={},history=[]){this.project={...defaults,...restoreSettings(project)};this.history=history;this.players=new Map();this.reset();}
- reset(){this.phase='lobby';this.rankingVisible=false;this.countdown=null;this.countdownElapsed=0;this.positions=[0,0];this.elapsed=0;this.stop=0;this.stopIndex=0;this.winner=null;this.activity=[0,0];this.turbo=[0,0];this.charge=[0,0];this.cooldown=[0,0];this.task='';this.nextTask=25;for(const p of this.players.values()){p.score=0;p.value=0;p.time=-Infinity;} }
+ constructor(project={},history=[],now=Date.now){this.now=now;this.project={...defaults,...restoreSettings(project)};this.history=history;this.players=new Map();this.reset();}
+ reset(){this.phase='lobby';this.rankingVisible=false;this.countdown=null;this.countdownElapsed=0;this.positions=[0,0];this.elapsed=0;this.stop=0;this.stopIndex=0;this.winner=null;this.activity=[0,0];this.turbo=[0,0];this.charge=[0,0];this.cooldown=[0,0];this.task='';this.nextTask=25;for(const p of this.players.values()){p.score=0;p.value=0;p.time=-Infinity;p.sensorAt=-Infinity;p.warmed=false;} }
  showRanking(visible){if(this.phase!=='finished')throw Error('Активных игроков можно показать после финиша');if(typeof visible!=='boolean')throw Error('Укажите, показать или скрыть игроков');this.rankingVisible=visible;}
  join(name,team,token){
-  if(token){const p=this.players.get(token);if(p){p.connected=true;return p;}}
+  if(token){const p=this.players.get(token);if(p){p.connected=true;p.sensorAt=-Infinity;p.warmed=false;return p;}}
   if(this.phase!=='lobby')throw Error('Регистрация закрыта. Вернитесь с того же телефона и браузера.');
   if(![0,1].includes(team))throw Error('Выберите команду');
   name=String(name||'').trim().slice(0,30);if(!name)throw Error('Введите имя или псевдоним');
   if([...this.players.values()].filter(p=>p.team===team).length>=50)throw Error('В команде уже 50 участников');
-  const p={id:randomUUID(),token:randomUUID(),name,team,score:0,value:0,time:-Infinity,connected:true,virtual:false};this.players.set(p.token,p);return p;
+  const p={id:randomUUID(),token:randomUUID(),name,team,score:0,value:0,time:-Infinity,connected:true,virtual:false,sensorAt:-Infinity,warmed:false};this.players.set(p.token,p);return p;
  }
  editPlayer(id,team,remove){if(this.phase!=='lobby')throw Error('Состав меняется только до старта');const p=[...this.players.values()].find(p=>p.id===id);if(!p)throw Error('Игрок не найден');if(remove){this.players.delete(p.token);return;}if(![0,1].includes(team))throw Error('Неверная команда');if(p.team!==team&&[...this.players.values()].filter(p=>p.team===team).length>=50)throw Error('Команда заполнена');p.team=team;}
- input(token,value){const p=this.players.get(token);if(!p||!Number.isFinite(value)||value<0||value>1)return; p.value=value;p.time=this.elapsed;}
+ input(token,value,sensor){const p=this.players.get(token);if(!p||!Number.isFinite(value)||value<0||value>1)return; p.value=value;p.time=this.elapsed;if(sensor){p.sensorAt=sensor.fresh===true?this.now():-Infinity;p.warmed=sensor.warmed===true;}}
  start(){if(this.phase!=='lobby')throw Error('Сначала вернитесь к набору команд');if([0,1].some(t=>![...this.players.values()].some(p=>p.team===t)))throw Error('Нужен хотя бы один участник в каждой команде');this.phase='countdown';this.countdown=5;this.countdownElapsed=0;}
  tick(dt){
   dt=Math.min(.25,Math.max(0,dt));
@@ -55,5 +55,15 @@ export class Game {
    this.history.push({id:randomUUID(),date:new Date().toISOString(),title:this.project.title,names:[...this.project.names],winner:this.winner,duration:this.elapsed,mode:this.project.mode,players:[...this.players.values()].filter(p=>!p.virtual).map(({id,name,team,score})=>({id,name,team,score:Math.round(score)}))});
   }
  }
- snapshot(admin=false){const players=[...this.players.values()].map(({id,name,team,score,connected,virtual})=>({id,name,team,score:Math.round(score),connected,virtual}));return {phase:this.phase,rankingVisible:this.rankingVisible,countdown:this.countdown,positions:this.positions,elapsed:this.elapsed,stop:this.stop,stopIndex:this.stopIndex,winner:this.winner,activity:this.activity,turbo:this.turbo,task:this.task,project:this.project,players:admin?players:players.map(({name,...p})=>p),counts:[0,1].map(t=>players.filter(p=>p.team===t).length),top:players.sort((a,b)=>b.score-a.score).slice(0,10).map(p=>({name:p.name,score:p.score,team:p.team})),history:admin?this.history:undefined};}
+ snapshot(admin=false){
+  const now=this.now();
+  const players=[...this.players.values()].map(({id,name,team,score,connected,virtual,sensorAt,warmed})=>{
+   const sensorReady=connected&&now-sensorAt<1500;
+   return {id,name,team,score:Math.round(score),connected,virtual,sensorReady,warmed:!!warmed,ready:sensorReady&&!!warmed};
+  });
+  return {phase:this.phase,rankingVisible:this.rankingVisible,countdown:this.countdown,positions:this.positions,elapsed:this.elapsed,stop:this.stop,stopIndex:this.stopIndex,winner:this.winner,activity:this.activity,turbo:this.turbo,
+   turboCharge:this.charge.map(x=>Math.min(1,x/3)),turboCooldown:this.cooldown,
+   readyCounts:[0,1].map(t=>players.filter(p=>p.team===t&&!p.virtual&&p.ready).length),sensorTotals:[0,1].map(t=>players.filter(p=>p.team===t&&!p.virtual).length),
+   task:this.task,project:this.project,players:admin?players:players.map(({name,sensorReady,warmed,ready,...p})=>p),counts:[0,1].map(t=>players.filter(p=>p.team===t).length),top:players.sort((a,b)=>b.score-a.score).slice(0,10).map(p=>({name:p.name,score:p.score,team:p.team})),history:admin?this.history:undefined};
+ }
 }

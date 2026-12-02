@@ -4,7 +4,7 @@ export function motionProbe(onStatus,onActivity=()=>{},env={window:globalThis.wi
  let wakeMessage='После включения датчика попробуем удерживать экран включённым.';
  const visible=()=>document.visibilityState==='visible';
  const status=()=>onStatus({secure:window.isSecureContext,api:typeof Motion!=='undefined',count,hz:Math.round(count/Math.max(1,(now()-started)/1000)),last,value,enabled,error,wakeLocked:!!wake&&!wake.released,wakeMessage});
- const zero=()=>{value=0;last=null;previous=null;samples=[];onActivity(0);};
+ const zero=()=>{value=0;last=null;previous=null;samples=[];onActivity(0,{sample:false});};
  async function release(){const old=wake;wake=null;if(old&&!old.released)await old.release().catch(()=>{});}
  async function keepAwake(){
   if(!enabled||!visible()||pending||wake&&!wake.released)return;
@@ -26,7 +26,7 @@ export function motionProbe(onStatus,onActivity=()=>{},env={window:globalThis.wi
    const current=[g.x,g.y,g.z];if(previous)strength=Math.hypot(...current.map((x,i)=>x-previous[i]))*3;previous=current;
   }
   if(strength===null)return;
-  count++;last=now();error='';samples.push({time:last,value:Math.min(1,Math.max(0,(strength-.8)/9))});samples=samples.filter(sample=>last-sample.time<=350);value=samples.reduce((sum,sample)=>sum+sample.value,0)/samples.length;onActivity(value);
+  count++;last=now();error='';samples.push({time:last,value:Math.min(1,Math.max(0,(strength-.8)/9))});samples=samples.filter(sample=>last-sample.time<=350);value=samples.reduce((sum,sample)=>sum+sample.value,0)/samples.length;onActivity(value,{sample:true,time:last});
  }
  function visibility(){
   zero();started=now();count=0;
@@ -39,7 +39,7 @@ export function motionProbe(onStatus,onActivity=()=>{},env={window:globalThis.wi
  window.addEventListener('pagehide',visibility);
  const timer=env.setInterval(()=>{
   if(!enabled)return;
-  if(visible()&&now()-(last??started)>1500){value=0;onActivity(0);error='Нет свежих данных датчика. Проверьте разрешение и откройте эту страницу.';}
+  if(visible()&&now()-(last??started)>1500){value=0;onActivity(0,{sample:false});error='Нет свежих данных датчика. Проверьте разрешение и откройте эту страницу.';}
   status();
  },500);
  async function start(){

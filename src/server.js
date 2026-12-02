@@ -74,7 +74,7 @@ wss.on('connection',ws=>{
    if(Date.now()-windowStart>1000){windowStart=Date.now();messages=0;}if(++messages>25)return ws.close(1008,'Слишком часто');
    const m=JSON.parse(raw);if(m.type==='join'){
     if(token)throw Error('Уже подключены');const p=game.join(m.name,m.team,m.token);const prior=clients.get(p.token);if(prior&&prior!==ws)prior.close(4001,'Новое соединение');token=p.token;ws.playerToken=token;clients.set(token,ws);ws.send(JSON.stringify({type:'joined',token:p.token,id:p.id,name:p.name,team:p.team}));
-   }else if(m.type==='input'&&token&&Date.now()-lastInput>=65){lastInput=Date.now();game.input(token,m.value);}
+   }else if(m.type==='input'&&token&&Date.now()-lastInput>=65){lastInput=Date.now();game.input(token,m.value,{fresh:m.sensorFresh,warmed:m.warmed});}
    else if(m.type==='ping')ws.send(JSON.stringify({type:'pong',time:m.time}));
   }catch(e){ws.send(JSON.stringify({type:'error',message:e.message}));}
  });
