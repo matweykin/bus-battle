@@ -12,8 +12,8 @@ function phoneState(){
  const phase=state?.phase;
  $('#personalGauge').classList.toggle('hidden',phase==='countdown'||phase==='finished');
  $('#status').textContent=state?.project.names[saved.team]||'Ваш автобус';
- $('#phase').textContent=phase==='countdown'?String(state.countdown):phase==='finished'?(state.winner===null?'Ничья':state.winner===saved.team?'Победа!':'Финиш!'):phase==='race'?(state.stop>0?Math.ceil(state.stop)+' с':'Вперёд!'):'Вы в команде';
- $('#phase').classList.toggle('countdown-number',phase==='countdown');
+ $('#phase').textContent=phase==='countdown'?String(state.countdown):phase==='finished'?(state.winner===null?'Ничья':state.winner===saved.team?'Победа!':'Финиш!'):phase==='race'?(state.stop>0?String(Math.ceil(state.stop)):'Вперёд!'):'Вы в команде';
+ $('#phase').classList.toggle('countdown-number',phase==='countdown'||phase==='race'&&state.stop>0);
  $('#waiting').textContent=phase==='countdown'?'Приготовьтесь':phase==='race'?(state.stop>0?'Передышка для всех':'Двигайте телефоном. Смотрите на большой экран.'):phase==='finished'?'Результаты — на большом экране':'Ждём старта организатора';
  $('#awake').classList.toggle('hidden',phase==='finished'||!motionEnabled||wakeLocked);$('#awake').textContent='Не блокируйте экран';
  if(motionError&&phase!=='finished')error(motionError,'sensor');else if($('#error').dataset.source==='sensor')error('');

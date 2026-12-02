@@ -44,6 +44,7 @@ async function handler(req,res,admin){
   const b=await body(req);
   if(path==='/api/start')game.start();
   else if(path==='/api/reset')game.reset();
+  else if(path==='/api/ranking')game.showRanking(b.visible);
   else if(path==='/api/player'){
    const p=[...game.players.values()].find(p=>p.id===b.id);game.editPlayer(b.id,b.team,b.remove);if(b.remove&&p){const s=clients.get(p.token);if(s)s.close(4003,'Удалён организатором');clients.delete(p.token);}
   }
