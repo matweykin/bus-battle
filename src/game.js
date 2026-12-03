@@ -10,7 +10,17 @@ function restoreSettings(saved={}) {
  return {duration:Number.isFinite(saved.duration)&&saved.duration>=90&&saved.duration<=900?saved.duration:defaults.duration};
 }
 export class Game {
- constructor(project={},history=[],now=Date.now){this.now=now;this.project={...defaults,...restoreSettings(project)};this.history=history;this.players=new Map();this.reset();}
+ constructor(project={},history=[],now=Date.now,roster=[]){this.now=now;this.project={...defaults,...restoreSettings(project)};this.history=history;this.players=new Map();this.restoreRoster(roster);this.reset();}
+ restoreRoster(roster){
+  if(!Array.isArray(roster))return;
+  const ids=new Set(),counts=[0,0];
+  for(const p of roster){
+   if(!p||![0,1].includes(p.team)||typeof p.id!=='string'||p.id.length!==36||typeof p.token!=='string'||p.token.length!==36||typeof p.name!=='string'||!p.name.trim()||counts[p.team]>=50||ids.has(p.id)||this.players.has(p.token))continue;
+   this.players.set(p.token,{id:p.id,token:p.token,name:p.name.trim().slice(0,30),team:p.team,connected:false,virtual:false});ids.add(p.id);counts[p.team]++;
+  }
+ }
+ // Private persistence only. Never include these tokens in HTTP/WS snapshots.
+ roster(){return [...this.players.values()].filter(p=>!p.virtual).map(({id,token,name,team})=>({id,token,name,team}));}
  reset(){this.phase='lobby';this.rankingVisible=false;this.countdown=null;this.countdownElapsed=0;this.positions=[0,0];this.elapsed=0;this.stop=0;this.stopIndex=0;this.winner=null;this.activity=[0,0];this.turbo=[0,0];this.charge=[0,0];this.cooldown=[0,0];this.task='';this.nextTask=25;for(const p of this.players.values()){p.score=0;p.value=0;p.time=-Infinity;p.sensorAt=-Infinity;p.warmed=false;} }
  showRanking(visible){if(this.phase!=='finished')throw Error('Активных игроков можно показать после финиша');if(typeof visible!=='boolean')throw Error('Укажите, показать или скрыть игроков');this.rankingVisible=visible;}
  join(name,team,token){

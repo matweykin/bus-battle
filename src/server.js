@@ -1,6 +1,6 @@
 import http from 'node:http';
 import https from 'node:https';
-import {readFileSync,existsSync,mkdirSync,writeFileSync,renameSync} from 'node:fs';
+import {readFileSync,existsSync,mkdirSync,writeFileSync,renameSync,chmodSync} from 'node:fs';
 import {resolve,dirname,extname} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {WebSocketServer,WebSocket} from 'ws';
@@ -8,14 +8,14 @@ import QRCode from 'qrcode';
 import {Game} from './game.js';
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..'),data=resolve(process.env.DATA_DIR||resolve(root,'data'));mkdirSync(data,{recursive:true});
 let saved={};try{saved=JSON.parse(readFileSync(resolve(data,'state.json'),'utf8'));}catch{}
-export const game=new Game(saved.project,saved.history||[]);
+export const game=new Game(saved.project,saved.history||[],Date.now,saved.roster);
 const adminPort=Number(process.env.ADMIN_PORT||3210),guestPort=Number(process.env.GUEST_PORT||3211);
 const guestHost=process.env.GUEST_HOST||'127.0.0.1';
 const tls=process.env.TLS_CERT&&process.env.TLS_KEY?{cert:readFileSync(process.env.TLS_CERT),key:readFileSync(process.env.TLS_KEY)}:null;
 const joinURL=process.env.JOIN_URL||`${tls?'https':'http'}://localhost:${guestPort}`;
 const publicOrigin=new URL(joinURL).origin;
 let revision=0;
-function save(){const path=resolve(data,'state.json');writeFileSync(path+'.tmp',JSON.stringify({project:game.project,history:game.history}));renameSync(path+'.tmp',path);}
+function save(){const path=resolve(data,'state.json');writeFileSync(path+'.tmp',JSON.stringify({project:game.project,history:game.history,roster:game.roster()}),{mode:0o600});chmodSync(path+'.tmp',0o600);renameSync(path+'.tmp',path);}
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.png':'image/png','.ttf':'font/ttf','.svg':'image/svg+xml'};
 function send(res,status,value,type='application/json'){res.writeHead(status,{'Content-Type':type,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Permissions-Policy':'accelerometer=(self), gyroscope=(self)','Content-Security-Policy':"default-src 'self'; img-src 'self' data:; media-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self' ws: wss:; object-src 'none'; frame-ancestors 'none'"});res.end(type==='application/json'?JSON.stringify(value):value);}
 function validAdmin(req){return req.headers.host===`127.0.0.1:${adminPort}`&&(!req.headers.origin||req.headers.origin===`http://127.0.0.1:${adminPort}`)&&(!req.headers['sec-fetch-site']||['same-origin','none'].includes(req.headers['sec-fetch-site']));}
@@ -46,7 +46,7 @@ async function handler(req,res,admin){
   else if(path==='/api/reset')game.reset();
   else if(path==='/api/ranking')game.showRanking(b.visible);
   else if(path==='/api/player'){
-   const p=[...game.players.values()].find(p=>p.id===b.id);game.editPlayer(b.id,b.team,b.remove);if(b.remove&&p){const s=clients.get(p.token);if(s)s.close(4003,'Удалён организатором');clients.delete(p.token);}
+   const p=[...game.players.values()].find(p=>p.id===b.id);game.editPlayer(b.id,b.team,b.remove);if(b.remove&&p){const s=clients.get(p.token);if(s)s.close(4003,'Удалён организатором');clients.delete(p.token);}save();
   }
   else if(path==='/api/settings'){if(game.phase!=='lobby')throw Error('Настройки меняются до старта');game.project=settingsPatch(b);revision++;save();}
   else if(path==='/api/task')game.task=String(b.text||'').slice(0,180);
@@ -73,7 +73,7 @@ wss.on('connection',ws=>{
   try{
    if(Date.now()-windowStart>1000){windowStart=Date.now();messages=0;}if(++messages>25)return ws.close(1008,'Слишком часто');
    const m=JSON.parse(raw);if(m.type==='join'){
-    if(token)throw Error('Уже подключены');const p=game.join(m.name,m.team,m.token);const prior=clients.get(p.token);if(prior&&prior!==ws)prior.close(4001,'Новое соединение');token=p.token;ws.playerToken=token;clients.set(token,ws);ws.send(JSON.stringify({type:'joined',token:p.token,id:p.id,name:p.name,team:p.team}));
+    if(token)throw Error('Уже подключены');const known=game.players.has(m.token),p=game.join(m.name,m.team,m.token);if(!known)save();const prior=clients.get(p.token);if(prior&&prior!==ws)prior.close(4001,'Новое соединение');token=p.token;ws.playerToken=token;clients.set(token,ws);ws.send(JSON.stringify({type:'joined',token:p.token,id:p.id,name:p.name,team:p.team}));
    }else if(m.type==='input'&&token&&Date.now()-lastInput>=65){lastInput=Date.now();game.input(token,m.value,{fresh:m.sensorFresh,warmed:m.warmed});}
    else if(m.type==='ping')ws.send(JSON.stringify({type:'pong',time:m.time}));
   }catch(e){ws.send(JSON.stringify({type:'error',message:e.message}));}
