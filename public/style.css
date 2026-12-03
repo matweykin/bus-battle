@@ -9,14 +9,6 @@
 .speed-dial{display:block;width:220px;height:140px;margin:6px auto 0;overflow:visible}.dial-track,.dial-arc{fill:none;stroke-width:11;stroke-linecap:round}.dial-track{stroke:#574268}.dial-arc{stroke:var(--team-color,#a78af6);transition:stroke-dasharray .12s linear}.dial-ticks{fill:none;stroke:#e6d9fa;stroke-width:2}.dial-scale{fill:#e6d9fa;font:14px Oswald;text-anchor:middle}.dial-needle{fill:#fff0d4;transform-origin:110px 108px;transform:rotate(-90deg);transition:transform .12s linear}.dial-readout{fill:#211635}.dial-value{fill:#fff;font:40px Dela;text-anchor:middle}.dial-unit{fill:#d7c4f1;font:16px Oswald;text-anchor:middle}.screen-head .team-score p{font-size:20px;line-height:1.15;margin:6px 0}.team-score .energy-meter{height:12px;margin:8px 0}@media(prefers-reduced-motion:reduce){.dial-needle,.dial-arc,.energy-meter span{transition:none}}
 /* Keep race instructions legible against detailed city buildings. */
 .race-status{right:auto;max-width:1792px;padding:10px 18px;background:#17112cc4;border-radius:10px}
-/* Results stay above the road, leaving both buses visible at the destination. */
-.finished .screen-head .bar{visibility:hidden}
-.finished #results{inset:42px auto auto 64px;width:1100px;padding:24px 32px;border-radius:16px;text-align:left}
-.finished #results h2{font-size:42px;margin:12px 0}
-.finished #results p{font-size:24px;line-height:1.3;margin:8px 0}
-.finished #results ol{font-size:24px;line-height:1.5;margin:12px 0;column-gap:50px}
-.finished #results li{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;break-inside:avoid}
-.finished #results ol{list-style-position:inside;padding-left:0}
 /* The phone is a quiet controller; race information belongs on the shared screen. */
 .controller{padding: max(24px,env(safe-area-inset-top)) max(22px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(22px,env(safe-area-inset-left))}
 .controller .mark{width:80px;height:80px}.controller .connection-note{color:#ffd4e0}.controller .error{background:#35203e;padding:14px;border-radius:10px}
@@ -44,3 +36,35 @@
 .turbo-charge.active span{background:#c9f4ff}
 .screen-head .team-score .turbo-status{font-size:16px;line-height:1.15;margin:5px 0}
 @media(prefers-reduced-motion:reduce){.turbo-charge span{transition:none}}
+
+/* Shared display: one clear identity block, with breathing room over the skyline. */
+.screen-head{align-items:flex-start}
+.screen-brand{display:flex;align-items:center;gap:28px;padding-top:12px;width:1120px}
+.screen-head .screen-brand .mark{width:112px;height:112px;flex:none}
+.screen-titles{display:grid;gap:12px}
+.screen-head .screen-titles h1{font-size:44px;line-height:1.2;margin:0}
+.screen-head .screen-titles p{margin:0;font-size:20px;line-height:1.3}
+.screen-head #event{color:#e2d4f4}
+.screen-head .screen-titles .screen-route{font-size:24px;color:#fff}
+.screen-route span{display:inline-block;margin:0 16px;color:#d1b4ff}
+.lobby .speed-dial,.lobby .team-score .energy-meter,.lobby .turbo-charge,.lobby .turbo-status,.lobby .team-score progress,.lobby .team-score #power0,.lobby .team-score #power1{display:none}
+.lobby .team-score{background:#211635eb;padding:20px 24px}
+.lobby .team-score .race-rank{margin:12px 0 0;font-size:24px;color:#ddd0ee}
+.lobby .screen-task{font-size:28px;padding:20px 28px}
+/* The finish gets the full upper stage; buses remain visible below. */
+.finished .screen-head,.finished .screen-bottom{display:none}
+.finished #results{position:absolute;inset:0 0 auto;height:570px;padding:48px 340px 24px;text-align:center;pointer-events:none}
+.victory-cup{display:block;width:88px;height:88px;margin:0 auto 16px;color:#f7d49a}
+.victory-overlay h2{font:88px/1.1 Dela;margin:0 0 16px;color:#fff6e2}
+.victory-overlay .victory-team{font:52px/1.2 Dela;margin:0;color:#e4ccff;overflow-wrap:anywhere}
+.victory-overlay .victory-destination{font-size:25px;color:#e4d7f0;margin:20px 0 0}
+.victory-overlay #activeResults{margin:24px auto 0;max-width:1120px}
+.victory-overlay h3{font-size:28px;margin:0}
+.victory-overlay .ranking-note{font-size:18px;color:#ddcde9;margin:4px 0 12px}
+.victory-overlay ol{display:grid;grid-auto-flow:column;grid-template-rows:repeat(5,1fr);grid-template-columns:1fr 1fr;gap:6px 48px;text-align:left;font-size:23px;line-height:1.4;margin:0;padding:0;list-style-position:inside;font-variant-numeric:tabular-nums}
+.victory-overlay li{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ranking-visible #results{padding-top:28px}
+.ranking-visible .victory-cup{width:48px;height:48px;margin-bottom:8px}
+.ranking-visible .victory-overlay h2{font-size:48px;margin-bottom:8px}
+.ranking-visible .victory-overlay .victory-team{font-size:36px}
+.ranking-visible .victory-destination{display:none}

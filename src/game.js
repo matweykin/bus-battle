@@ -33,10 +33,11 @@ export class Game {
   }
   if(this.phase!=='race')return;this.elapsed+=dt;
   if(this.stop>0){this.stop=Math.max(0,this.stop-dt);if(!this.stop)this.task='';return;}
-  const old=[...this.positions];
+  const old=[...this.positions],contributions=[];
+  const award=fraction=>{for(const [p,v] of contributions)p.score+=100*v*dt*fraction;};
   for(let t=0;t<2;t++){
    const ps=[...this.players.values()].filter(p=>p.team===t);let sum=0;
-   for(const p of ps){const v=p.virtual?.58+.3*Math.sin(this.elapsed*1.7+t):p.connected&&this.elapsed-p.time<1.5?p.value:0;sum+=v;p.score+=v*dt;}
+   for(const p of ps){const v=p.virtual?.58+.3*Math.sin(this.elapsed*1.7+t):p.connected&&this.elapsed-p.time<1.5?p.value:0;sum+=v;contributions.push([p,v]);}
    this.activity[t]=sum/Math.max(1,ps.length);
    this.cooldown[t]=Math.max(0,this.cooldown[t]-dt);this.turbo[t]=Math.max(0,this.turbo[t]-dt);
    this.charge[t]=this.activity[t]>=.7&&!this.cooldown[t]?this.charge[t]+dt:0;
@@ -47,13 +48,15 @@ export class Game {
   const threshold=[1/3,2/3][this.stopIndex];
   if(threshold&&Math.max(...this.positions)>=threshold){
    const fraction=Math.min(...this.positions.map((p,t)=>p>=threshold?(threshold-old[t])/(p-old[t]):Infinity));
-   this.positions=this.positions.map((p,t)=>old[t]+(p-old[t])*fraction);this.stop=20;this.stopIndex++;this.task=this.stopIndex===1?'Придорожное кафе • передышка 20 секунд':'Заправка • передышка 20 секунд';return;
+   this.positions=this.positions.map((p,t)=>old[t]+(p-old[t])*fraction);award(fraction);this.stop=20;this.stopIndex++;this.task=this.stopIndex===1?'Придорожное кафе • передышка 20 секунд':'Заправка • передышка 20 секунд';return;
   }
   if(this.project.autoTasks&&this.elapsed>=this.nextTask){const tasks=this.project.tasks.filter(Boolean);this.task=tasks.length?tasks[Math.floor(this.elapsed/25-1)%tasks.length]:'';this.nextTask=this.elapsed+25;}
   if(Math.max(...this.positions)>=1){
-   const f=this.positions.map((p,t)=>p>=1?(1-old[t])/(p-old[t]):Infinity);this.winner=Math.abs(f[0]-f[1])<1e-9?null:f[0]<f[1]?0:1;const fraction=Math.min(...f);this.positions=this.positions.map((p,t)=>Math.min(1,old[t]+(p-old[t])*fraction));this.phase='finished';
-   this.history.push({id:randomUUID(),date:new Date().toISOString(),title:this.project.title,names:[...this.project.names],winner:this.winner,duration:this.elapsed,mode:this.project.mode,players:[...this.players.values()].filter(p=>!p.virtual).map(({id,name,team,score})=>({id,name,team,score:Math.round(score)}))});
+   const f=this.positions.map((p,t)=>p>=1?(1-old[t])/(p-old[t]):Infinity);this.winner=Math.abs(f[0]-f[1])<1e-9?null:f[0]<f[1]?0:1;const fraction=Math.min(...f);this.positions=this.positions.map((p,t)=>Math.min(1,old[t]+(p-old[t])*fraction));this.phase='finished';award(fraction);
+   this.history.push({id:randomUUID(),date:new Date().toISOString(),title:this.project.title,names:[...this.project.names],winner:this.winner,duration:this.elapsed,mode:this.project.mode,scoreVersion:2,players:[...this.players.values()].filter(p=>!p.virtual).map(({id,name,team,score})=>({id,name,team,score:Math.round(score)}))});
+   return;
   }
+  award(1);
  }
  snapshot(admin=false){
   const now=this.now();

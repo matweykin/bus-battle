@@ -1,3 +1,4 @@
+import {motionEnergy} from './assets/motion-energy.js';
 export function motionProbe(onStatus,onActivity=()=>{},env={window:globalThis.window,document:globalThis.document,navigator:globalThis.navigator,Motion:globalThis.DeviceMotionEvent,now:Date.now,setInterval:(...args)=>globalThis.setInterval(...args),clearInterval:(...args)=>globalThis.clearInterval(...args)}) {
  const {window,document,navigator,Motion,now}=env;
  let count=0,last=null,value=0,enabled=false,previous=null,started=now(),error='',wake=null,pending=false,samples=[];
@@ -26,7 +27,7 @@ export function motionProbe(onStatus,onActivity=()=>{},env={window:globalThis.wi
    const current=[g.x,g.y,g.z];if(previous)strength=Math.hypot(...current.map((x,i)=>x-previous[i]))*3;previous=current;
   }
   if(strength===null)return;
-  count++;last=now();error='';samples.push({time:last,value:Math.min(1,Math.max(0,(strength-.8)/9))});samples=samples.filter(sample=>last-sample.time<=350);value=samples.reduce((sum,sample)=>sum+sample.value,0)/samples.length;onActivity(value,{sample:true,time:last});
+  count++;last=now();error='';samples.push({time:last,value:motionEnergy(strength)});samples=samples.filter(sample=>last-sample.time<=350);value=samples.reduce((sum,sample)=>sum+sample.value,0)/samples.length;onActivity(value,{sample:true,time:last});
  }
  function visibility(){
   zero();started=now();count=0;
