@@ -7,7 +7,7 @@ fi
 if [[ ! -d node_modules/ws || ! -d node_modules/qrcode ]]; then
   npm ci || exit 1
 fi
-print 'Организатор: http://127.0.0.1:3210'
-print 'Экран: http://127.0.0.1:3210/screen'
+print "Организатор: http://127.0.0.1:${ADMIN_PORT:-3000}"
+print "Экран: http://127.0.0.1:${ADMIN_PORT:-3000}/screen"
 print 'Для остановки нажмите Control+C в этом окне.'
 npm start

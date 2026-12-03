@@ -9,7 +9,7 @@ import {Game} from './game.js';
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..'),data=resolve(process.env.DATA_DIR||resolve(root,'data'));mkdirSync(data,{recursive:true});
 let saved={};try{saved=JSON.parse(readFileSync(resolve(data,'state.json'),'utf8'));}catch{}
 export const game=new Game(saved.project,saved.history||[],Date.now,saved.roster);
-const adminPort=Number(process.env.ADMIN_PORT||3210),guestPort=Number(process.env.GUEST_PORT||3211);
+const adminPort=Number(process.env.ADMIN_PORT||3000),guestPort=Number(process.env.GUEST_PORT||3211);
 const guestHost=process.env.GUEST_HOST||'127.0.0.1';
 const tls=process.env.TLS_CERT&&process.env.TLS_KEY?{cert:readFileSync(process.env.TLS_CERT),key:readFileSync(process.env.TLS_KEY)}:null;
 const joinURL=process.env.JOIN_URL||`${tls?'https':'http'}://localhost:${guestPort}`;
