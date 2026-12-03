@@ -84,4 +84,3 @@ Use case: stylized-concept. Production sprite sheet for a 2.5D side-scrolling bi
 
 ### Уточнение прозрачности туриста
 Use case: background-extraction. Edit this TWO-CELL animation sprite sheet. Preserve exactly the two tourists, their faces, clothing, suitcase, poses, scale, pixel placement and dimensions: left cell waiting, right cell waving. Remove ALL background colors, blurred purple/orange/teal glows, haze, floor and cast shadows, including translucent colored haze surrounding silhouettes. Only the person, backpack and suitcase in each cell remain. Genuine clean transparent alpha cutout, opaque subject interiors and clean antialiased edges, no glow or halo. No new elements, no repositioning, no text, no canvas resizing. Production game sprite sheet.
-
