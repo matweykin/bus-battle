@@ -68,3 +68,10 @@
 .ranking-visible .victory-overlay h2{font-size:48px;margin-bottom:8px}
 .ranking-visible .victory-overlay .victory-team{font-size:36px}
 .ranking-visible .victory-destination{display:none}
+
+/* Race feedback lives in the existing banner, clear of buses and controls. */
+.race-status{transition:transform 180ms cubic-bezier(0.23,1,0.32,1),background-color 180ms ease}
+.race-status.overtake{background:#33235a;transform:translateY(-4px)}
+.race-status.overtake strong{color:#d5f1ff}
+.race-status.last-lap span{color:#fff0c8}
+@media(prefers-reduced-motion:reduce){.race-status{transition:none}.race-status.overtake{transform:none}}
