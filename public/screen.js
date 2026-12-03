@@ -12,7 +12,7 @@ import {rostovBackground,rostovForeground} from './assets/rostov-scene.js';
 import {highwayBackground,roadsideStops} from './assets/highway-scene.js';
 import {dombayBackground,dombayHotel} from './assets/dombay-scene.js';
 import {RouteMotion} from './assets/route-motion.js';
-const routeMotion=new RouteMotion();let topKey='',starting=false,startError='',startErrorUntil=0;
+const routeMotion=new RouteMotion();let topKey='',starting=false,screenCommandBusy=false,startError='',startErrorUntil=0;
 const $=s=>document.querySelector(s),c=$('#scene'),ctx=c.getContext('2d'),sound=new Sound(),images=new Map();let s,revision=-1,busy=false,frame=0,lastFrame=null,displayFronts=[660,660],wheelAngles=[0,0];
 function fit(){const scale=Math.min(innerWidth/1920,innerHeight/1080);$('#stage').style.transform=`translate(${(innerWidth-1920*scale)/2}px,${(innerHeight-1080*scale)/2}px) scale(${scale})`;}onresize=fit;fit();
 function image(src){if(!src)return null;if(!images.has(src)){const im=new Image();im.src=src;images.set(src,im);}const im=images.get(src);return im.complete&&im.naturalWidth?im:null;}
@@ -97,11 +97,16 @@ poll();setInterval(poll,100);requestAnimationFrame(scene);
 
 window.addEventListener('keydown',async event=>{
  if(event.defaultPrevented||event.repeat||event.isComposing||event.altKey||event.ctrlKey||event.metaKey||event.shiftKey)return;
- if(event.code!=='Space'&&event.key!==' ')return;
+ const reset=event.code==='Enter'||event.code==='NumpadEnter'||event.key==='Enter';
+ if(!reset&&event.code!=='Space'&&event.key!==' ')return;
  const target=event.target;
  if(target?.isContentEditable||target?.id!=='sound'&&target?.closest?.('input,textarea,select,button,a,summary,[role="textbox"],[role="button"],[role="combobox"]'))return;
- if(starting||s?.phase!=='lobby')return;
- event.preventDefault();starting=true;
- try{const response=await fetch('/api/start',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});const result=await response.json();if(!response.ok)throw Error(result.error||'Не удалось начать гонку');startErrorUntil=0;}
- catch(error){starting=false;startError=error.message;startErrorUntil=performance.now()+4000;}
+ if(!s||screenCommandBusy||!reset&&(starting||s.phase!=='lobby'))return;
+ event.preventDefault();screenCommandBusy=true;if(!reset)starting=true;
+ try{
+  const response=await fetch(reset?'/api/reset':'/api/start',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
+  const result=await response.json();if(!response.ok)throw Error(result.error||(reset?'Не удалось вернуть автобусы на старт':'Не удалось начать гонку'));
+  if(reset)starting=false;startErrorUntil=0;await poll();
+ }catch(error){starting=false;startError=error.message;startErrorUntil=performance.now()+4000;}
+ finally{screenCommandBusy=false;}
 });
